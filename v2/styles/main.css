@@ -1,4 +1,16 @@
 *{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --hud-glass-bg-1: rgba(15,45,60,.35);
+  --hud-glass-bg-2: rgba(5,15,25,.55);
+  --hud-edge: rgba(120,235,255,.35);
+  --hud-edge-hover: rgba(120,235,255,.6);
+  --hud-glow: rgba(80,220,255,.18);
+  --hud-glow-hover: rgba(80,220,255,.35);
+  --hud-accent: #ffcf5c;
+  --hud-accent-glow: rgba(255,180,60,.5);
+  --hud-text-value: #e8fbff;
+  --hud-text-label: #6fb8d0;
+}
 html,body{overflow:hidden;width:100%;height:100%;background:#020617;-webkit-tap-highlight-color:transparent;user-select:none;}
 body{font-family:'Outfit','Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#f8fafc;}
 canvas#c{position:fixed;inset:0;touch-action:none;display:block;}
