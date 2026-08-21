@@ -156,6 +156,7 @@ import { initFlipDeckSystem, addFlipDeckCard } from './objects/flip_deck.js';
 import { exportSceneToGLB } from './export/scene_export.js';
 import { initPhysics, updatePhysics, registerPhysicsBody } from './physics/rapier_engine.js';
 import { initVoiceCommandsSystem } from './agent/voice_commands.js';
+import { initToolbarHUD } from './ui/toolbar_hud.js';
 
 // Setup Diagnostic Probes for Browser Verification
 window.__historyProbe = { objects, links, undoStack, redoStack };
@@ -208,6 +209,7 @@ initOrbitalMenuSystem();
 initHolomapSystem();
 initPostprocessing();
 initFlipDeckSystem();
+initToolbarHUD();
 
 // Wire Utilities Drawer & UI Controls
 function setupUIUtilities() {
