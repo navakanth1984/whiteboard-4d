@@ -22,7 +22,12 @@ export function updateHUD(currentMode = 'nav') {
   const hudShortText = `${currentMode.toUpperCase()} · ${objects.length} objs · ${links.length} links`;
 
   if (hudModeEl) {
-    hudModeEl.textContent = hudFullText;
+    hudModeEl.innerHTML = `
+      <span class="hud-stat"><span class="hud-stat-label">MODE</span><span class="hud-stat-value">${currentMode.toUpperCase()}</span></span>
+      <span class="hud-stat"><span class="hud-stat-label">OBJ</span><span class="hud-stat-value">${objects.length}</span></span>
+      <span class="hud-stat"><span class="hud-stat-label">LINK</span><span class="hud-stat-value">${links.length}</span></span>
+      <span class="hud-stat"><span class="hud-stat-label">POV</span><span class="hud-stat-value">${povMode.toUpperCase()}</span></span>
+    `;
   }
   if (hudMobileEl) {
     hudMobileEl.textContent = hudShortText;
