@@ -381,11 +381,13 @@ A Kotlin WebView shell in `android/` runs the `v2` web app. Every Gradle build b
 
 ### Verified
 - 6 of 6 save tests pass (`npm test --prefix web`); 5 of the first 5 failed on the old code, and 6 deliberate breaks were caught.
-- 12 of 12 device checks pass on emulator `medium_phone` (`android/web/test/device.mjs`): offline first launch, no prompts at launch, drawing, layout, restore after a forced close, Save, Load picker, microphone asked only on use.
+- 4 of 4 Voice button tests pass (same command); 2 failed on the old code.
+- 13 of 13 device checks pass on emulator `medium_phone` (`android/web/test/device.mjs`): offline first launch, no prompts at launch, drawing, layout, restore after a forced close, Save, Load picker, microphone asked only on use, and Voice after a refusal (this check failed on the old build).
+- With the microphone allowed, Voice starts listening on the emulator. No spoken command was tested.
 - Signed bundle 1.0.1 (10003) builds, and `jar verified` passes.
 
 ### Known Gaps
-- Not tested: a real phone, tablet, landscape, camera, video, 3D scans, Voice with the microphone allowed, opening a saved file from start to finish, the release-signed build on a device, or the desktop website after the save changes.
-- The Voice button stays on "VOICE ON" after the microphone is refused.
+- Not tested: a real phone, tablet, landscape, camera, video, 3D scans, a spoken Voice command, opening a saved file from start to finish, the release-signed build on a device, or the desktop website after the save changes.
+- First launch took 5 to 25 seconds on the emulator (slowest just after it started). Not timed on a phone.
 - `PRIVACY_POLICY.md` still has placeholders, isn't published, and isn't linked in the app.
 - Store graphics don't exist yet.

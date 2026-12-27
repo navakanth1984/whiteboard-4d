@@ -60,7 +60,9 @@ function setupSpeechRecognition() {
       console.warn('Voice Recognition Error:', event.error);
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         autoRestart = false;
+        isListening = false; // so the next tap asks again
         updateVoiceButtonUI(false, 'MIC DENIED');
+        showVoiceHUD('Microphone blocked', 'Tap Voice to ask again, or allow the microphone in your settings');
       }
     };
 
@@ -69,8 +71,6 @@ function setupSpeechRecognition() {
         try {
           recognition.start();
         } catch (e) {}
-      } else {
-        updateVoiceButtonUI(false);
       }
     };
   } catch (err) {

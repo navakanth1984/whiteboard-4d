@@ -23,6 +23,30 @@
       });
   };
 
+  // Android's WebView says nothing to the page when the microphone is refused for speech, so the Voice
+  // button would stay on. Ask through getUserMedia, which does report a refusal, and pass that on.
+  if (window.webkitSpeechRecognition) {
+    const speech = window.webkitSpeechRecognition.prototype;
+    const { start, stop } = speech;
+    let allowed = false; // Android restarts the app if the user takes the permission back
+    speech.start = function () {
+      if (allowed) return start.call(this);
+      this.asking = true;
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(mic => {
+        mic.getTracks().forEach(track => track.stop());
+        allowed = true;
+        if (this.asking) start.call(this);
+      }, () => {
+        this.dispatchEvent(Object.assign(new Event('error'), { error: 'not-allowed' }));
+        this.dispatchEvent(new Event('end'));
+      }).finally(() => { this.asking = false; });
+    };
+    speech.stop = function () {
+      this.asking = false;
+      return stop.call(this);
+    };
+  }
+
   // Called by the back button. Returns true if there was something to close.
   window.onAndroidBack = () => {
     const visible = id => {

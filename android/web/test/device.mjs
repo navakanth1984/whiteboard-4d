@@ -79,6 +79,15 @@ const draw = async () => {
   await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await wait(1200);
 };
+const tapOn = async (what, isIt) => {
+  tryShell('uiautomator', 'dump', '/sdcard/bleu-ui.xml');
+  const ui = tryShell('cat', '/sdcard/bleu-ui.xml');
+  tryShell('rm', '/sdcard/bleu-ui.xml');
+  const node = ui.split('>').find(isIt);
+  must(node, `no ${what} button found`);
+  const [x1, y1, x2, y2] = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number);
+  sh('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1));
+};
 const back = async () => { sh('shell', 'input', 'keyevent', '4'); await wait(1500); };
 
 // A device that has just started is too busy to test: installs fail and launches time out.
@@ -145,15 +154,9 @@ try {
     await js(`document.getElementById('btn-export').click()`, true);
     await until('the save screen', () => /documentsui/i.test(focus()), 30000);
     await wait(1500);
-    tryShell('uiautomator', 'dump', '/sdcard/bleu-ui.xml');
-    const ui = tryShell('cat', '/sdcard/bleu-ui.xml');
-    tryShell('rm', '/sdcard/bleu-ui.xml');
-    const button = ui.split('>').find(n => /text="save"/i.test(n) && /Button/.test(n));
-    must(button, 'no Save button found');
-    const [x1, y1, x2, y2] = button.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number);
     const listed = () => tryShell('ls', '/sdcard/Download').split('\n').filter(f => f.startsWith(name)).length;
     const before = listed();
-    sh('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1));
+    await tapOn('Save', n => /text="save"/i.test(n) && /Button/.test(n));
     await until('the saved file', () => listed() > before, 30000);
     const file = sh('shell', 'ls', '-t', '/sdcard/Download').split('\n').find(f => f.startsWith(name)).trim();
     // The file appears before Android has finished writing it.
@@ -176,6 +179,29 @@ try {
     await js(`document.getElementById('btn-rec').click()`, true);
     await until('the permission prompt', () => /GrantPermissions/.test(focus()), 30000);
     await back();
+  });
+  await check('Voice shows a refused microphone, asks again, listens when allowed, and turns off', async () => {
+    await until('the app', () => focus().includes(PKG) && !/GrantPermissions/.test(focus()));
+    // Forget the refusal in the check above; after two, Android stops asking.
+    for (const flag of ['user-set', 'user-fixed']) sh('shell', 'pm', 'clear-permission-flags', PKG, 'android.permission.RECORD_AUDIO', flag);
+    await js(`(() => {
+      const speech = webkitSpeechRecognition.prototype, start = speech.start;
+      speech.start = function () { this.addEventListener('start', () => { window.__heard = true; }); return start.call(this); };
+    })()`);
+    const tapVoice = () => js(`document.getElementById('btn-voice-control').click()`, true);
+    const label = () => js(`document.getElementById('voice-status-lbl').textContent`);
+    const prompt = () => until('the permission prompt', () => /GrantPermissions/.test(focus()), 15000);
+    await tapVoice();
+    await prompt();
+    await tapOn('refuse', n => /permission_deny/.test(n));
+    await until('the button to say MIC DENIED', async () => await label() === 'MIC DENIED', 8000);
+    await tapVoice();
+    await prompt();
+    await tapOn('allow', n => /permission_allow_foreground_only/.test(n));
+    await until('Android to start listening', () => js('window.__heard === true'), 15000);
+    must(await label() === 'VOICE ON', 'listening, but the button does not say so');
+    await tapVoice();
+    must(await label() === 'VOICE', 'the button still looks on after turning it off');
   });
 } finally {
   sh('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable');
