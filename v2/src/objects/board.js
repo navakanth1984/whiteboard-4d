@@ -292,6 +292,8 @@ export function addMiniBoard(options = {}) {
   const record = register(root, 'mini_board', cfg.label, colorHex);
   record.strokeGroup = strokeGroup;
   record.surfaceMesh = surfaceCollider;
+  // Lets delete and undo remove the surface; otherwise it keeps catching ink unseen.
+  record.collider = surfaceCollider;
   record.boardStyle = styleKey;
   record.isBoard = true;
 

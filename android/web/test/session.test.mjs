@@ -162,3 +162,29 @@ test('a toss moves the tossed object from where it is, and nothing else', async 
   assert.ok(Math.abs(a.root.position.y - 9) < 0.01, 'the toss started from an old position');
   near(b.root.position, still, 0.001);
 });
+
+const onBoard = [[170, 390], [190, 400], [210, 390], [230, 400]];
+const removals = {
+  'deleting a board': b => app.removeObj(b),
+  'clearing everything': () => app.clearAllObjects(),
+  'undoing a board': () => app.undoLast()
+};
+for (const [name, remove] of Object.entries(removals)) {
+  test(`${name} leaves nothing behind that swallows ink`, () => {
+    const b = app.addMiniBoard({ styleKey: 'chalkboard', position: V(0, 5, 0) });
+    app.scene.updateMatrixWorld(true);
+    remove(b);
+    draw(onBoard);
+    assert.deepEqual(app.objects.map(o => o.type), ['stroke'], 'the ink went onto the removed board');
+    assert.equal(app.objects[0].root.parent, app.scene, 'the ink is not on screen');
+  });
+}
+
+test('a board brought back with redo can be written on again', () => {
+  const b = app.addMiniBoard({ styleKey: 'chalkboard', position: V(0, 5, 0) });
+  app.undoLast();
+  app.redoLast();
+  app.scene.updateMatrixWorld(true);
+  draw(onBoard);
+  assert.equal(b.strokeGroup.children.length, 1);
+});

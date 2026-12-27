@@ -1,5 +1,5 @@
 // Checks a debug build on a running emulator or phone.
-//   node test/device.mjs <path to app-debug.apk>
+//   node test/device.mjs <path to app-debug.apk> [part of a check's name, to run only that one]
 // Uses only the app's own debug data; it reinstalls the debug app to start clean.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -22,7 +22,9 @@ const until = async (what, fn, ms = 60000) => {
 const focus = () => (tryShell('dumpsys', 'window').match(/mCurrentFocus=.*/) || [''])[0];
 
 const results = [];
+const only = process.argv[3];
 const check = async (name, fn) => {
+  if (only && !name.includes(only) && !name.startsWith('starts')) return;
   try {
     const detail = await fn();
     results.push(true);
@@ -159,6 +161,35 @@ try {
     stop();
     await start();
     await until('both drawings', async () => await js('window.__historyProbe.objects.length') === before + 1, 30000);
+  });
+  await check('ink still shows where a deleted board stood', async () => {
+    // The guide covers the board on a first launch, when this check runs alone.
+    await js(`document.getElementById('guide-skip-btn').click()`, true);
+    // Orbit view: in the others, drawing also turns the camera, so the second stroke would miss.
+    await js(`document.querySelector('[data-pov=orbit]').click()`, true);
+    await wait(1000);
+    // Load a board straight in front of the camera, through the app's own Load Session.
+    await js(`(async () => {
+      const cam = window.__sceneProbe.camera, dir = cam.position.clone();
+      cam.getWorldDirection(dir);
+      const board = { id: 1, type: 'mini_board', boardStyle: 'chalkboard', color: '#38bdf8', strokes: [], pos: cam.position.clone().addScaledVector(dir, 6).toArray() };
+      const d = new DataTransfer();
+      d.items.add(new File([JSON.stringify({ v: 2, objects: [board] })], 'board.json'));
+      const input = document.getElementById('import-input');
+      input.files = d.files;
+      input.dispatchEvent(new Event('change'));
+    })()`);
+    await until('the board', async () => await types() === 'mini_board', 8000);
+    const look = () => js(`window.__sceneProbe.camera.matrixWorld.elements.map(n => n.toFixed(2)).join()`);
+    const before = await look();
+    await draw();
+    must(await js(`window.__historyProbe.objects[0].strokeGroup.children.length`) === 1, 'test setup: the ink missed the board');
+    await js(`window.__selectObject(window.__historyProbe.objects[0]); document.getElementById('btn-gizmo-delete').click()`, true);
+    must(await types() === '', 'the board was not deleted');
+    must(await look() === before, 'test setup: the camera moved, so the ink would miss the spot');
+    await draw();
+    must(await types() === 'stroke', 'the ink vanished');
+    await js(`document.querySelector('[data-pov=tps]').click()`, true);
   });
   await check('Save Session opens the save screen and writes a file', async () => {
     const name = 'bleuboard-session';
