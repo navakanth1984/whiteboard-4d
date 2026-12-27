@@ -52,6 +52,12 @@ class BleuBoardWebAppInterface(activity: MainActivity) {
     }
 
     @JavascriptInterface
+    fun boardReady() {
+        val act = activityRef.get() ?: return
+        act.runOnUiThread { act.hideLoading() }
+    }
+
+    @JavascriptInterface
     fun saveFile(name: String, mimeType: String, base64: String) {
         val bytes = Base64.decode(base64, Base64.DEFAULT)
         val act = activityRef.get() ?: return

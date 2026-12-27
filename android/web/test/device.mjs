@@ -217,6 +217,22 @@ try {
     must(/github\.io/.test(tryShell('dumpsys', 'activity', 'activities')), 'the browser was not given the policy address');
     await back();
   });
+  await check('shows a loading screen, never a blank one, and removes it when the board is ready', async () => {
+    await until('the app', () => focus().includes(PKG));
+    stop();
+    launch();
+    let sawLoading = false, blank = false;
+    await until('the loading screen to come and go', () => {
+      const screen = execFileSync(adb, ['exec-out', 'screencap'], { maxBuffer: 1e8, timeout: 15000 });
+      const pixels = screen.subarray(16);
+      if (pixels.subarray(4).equals(pixels.subarray(0, -4))) blank = true; // every pixel is the same colour
+      if (blank) return true;
+      const loading = /app:id\/loading\b/.test(tryShell('dumpsys', 'activity', PKG));
+      sawLoading ||= loading;
+      return sawLoading && !loading;
+    }, 60000);
+    must(!blank, 'the screen was completely blank while opening');
+  });
 } finally {
   sh('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable');
   tryShell('am', 'force-stop', PKG);

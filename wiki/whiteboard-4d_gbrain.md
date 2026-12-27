@@ -384,11 +384,11 @@ A Kotlin WebView shell in `android/` runs the `v2` web app. Every Gradle build b
 ### Verified
 - 6 of 6 save tests pass (`npm test --prefix web`); 5 of the first 5 failed on the old code, and 6 deliberate breaks were caught.
 - 4 of 4 Voice button tests pass (same command); 2 failed on the old code.
-- 14 of 14 device checks pass on emulator `medium_phone` (`android/web/test/device.mjs`): offline first launch, no prompts at launch, drawing, layout, restore after a forced close, Save, Load picker, microphone asked only on use, and Voice after a refusal (this check failed on the old build), and the policy link opening in the browser.
+- 15 of 15 device checks pass on emulator `medium_phone` (`android/web/test/device.mjs`): offline first launch, no prompts at launch, drawing, layout, restore after a forced close, Save, Load picker, microphone asked only on use, and Voice after a refusal (this check failed on the old build), the policy link opening in the browser, and a loading screen instead of a blank one at launch (this check also failed before the fix).
 - With the microphone allowed, Voice starts listening on the emulator. No spoken command was tested.
 - Signed bundle 1.0.1 (10003) builds, and `jar verified` passes.
 
 ### Known Gaps
 - Not tested: a real phone, tablet, landscape, camera, video, 3D scans, a spoken Voice command, opening a saved file from start to finish, the release-signed build on a device, or the desktop website after the save changes.
-- First launch took 5 to 25 seconds on the emulator (slowest just after it started). Not timed on a phone.
+- Opening is slow on the emulator: about 8 seconds on a repeat launch, and up to 56 seconds on the first launch after an install. The loading screen covers this but doesn't shorten it. Not timed on a phone. The app loads 8.3 MB of code at launch.
 - Store graphics don't exist yet.

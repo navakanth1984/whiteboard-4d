@@ -3,6 +3,9 @@
   const native = window.AndroidBridge;
   if (!native) return;
 
+  // Uncover the board once it is drawn. Without the icon font, icons show as words such as "expand_less".
+  window.addEventListener('load', () => document.fonts.ready.then(() => requestAnimationFrame(() => native.boardReady())));
+
   // WebView ignores <a download>. Send the file to Android's "Save as" screen instead.
   const webClick = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () {

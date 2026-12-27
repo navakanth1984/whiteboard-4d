@@ -85,6 +85,7 @@ class MainActivity : AppCompatActivity() {
             isHorizontalScrollBarEnabled = false
         }
         setContentView(webView)
+        layoutInflater.inflate(R.layout.loading, findViewById<ViewGroup>(android.R.id.content))
 
         configureWebSettings(webView.settings)
 
@@ -101,6 +102,11 @@ class MainActivity : AppCompatActivity() {
         val startUrl = "https://appassets.androidplatform.net/assets/www/index.html"
         Log.i(TAG, "Booting BleuBoard 4D Spatial Canvas from: $startUrl")
         webView.loadUrl(startUrl)
+    }
+
+    /** Uncovers the board. Call on the main thread. */
+    fun hideLoading() {
+        findViewById<View>(R.id.loading)?.let { (it.parent as ViewGroup).removeView(it) }
     }
 
     private fun setupImmersiveWindow() {
@@ -199,6 +205,8 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 Log.i(TAG, "Canvas Page finished loading: $url")
+                // The page says when it is ready. If it never does, don't keep the board covered.
+                webView.postDelayed({ hideLoading() }, 5000)
             }
         }
 
