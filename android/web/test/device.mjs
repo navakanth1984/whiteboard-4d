@@ -81,6 +81,12 @@ const draw = async () => {
 };
 const back = async () => { sh('shell', 'input', 'keyevent', '4'); await wait(1500); };
 
+// A device that has just started is too busy to test: installs fail and launches time out.
+await until('the device to settle after starting', async () => {
+  const load = parseFloat(tryShell('cat', '/proc/loadavg'));
+  if (load < 4) return true;
+  await wait(5000);
+}, 300000);
 tryShell('pm', 'uninstall', PKG);
 sh('install', process.argv[2]);
 // First launch is offline, so nothing can come from an earlier cache.
@@ -97,6 +103,9 @@ try {
     await until('the guide', () => js(`getComputedStyle(document.getElementById('guide-overlay')).display !== 'none'`));
     await back();
     must(await js(`getComputedStyle(document.getElementById('guide-overlay')).display === 'none'`), 'the guide is still open');
+  });
+  await check('Copilot is not in the app', async () => {
+    must(!(await js(`!!document.getElementById('btn-copilot') || /copilot/i.test(document.body.innerText + document.body.textContent)`)), 'Copilot is still mentioned');
   });
   await check('icons load without a network', () =>
     until('the icon font', () => js(`[...document.fonts].some(f => /Material Symbols/.test(f.family) && f.status === 'loaded')`)).then(() => ''));
@@ -163,8 +172,8 @@ try {
       await until('the app', () => focus().includes(PKG), 8000);
     }
   });
-  await check('asks for the microphone when Copilot is tapped', async () => {
-    await js(`document.getElementById('btn-copilot').click()`, true);
+  await check('asks for the microphone when Presentation is tapped', async () => {
+    await js(`document.getElementById('btn-rec').click()`, true);
     await until('the permission prompt', () => /GrantPermissions/.test(focus()), 30000);
     await back();
   });

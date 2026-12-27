@@ -16,7 +16,7 @@ android {
         applicationId = "com.bleuboard.whiteboard4d"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10002
+        versionCode = 10003
         versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

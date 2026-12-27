@@ -36,7 +36,6 @@ const ONLINE_ONLY = [
   'https://cdn.jsdelivr.net/gh/first20hours/google-10000-english@master/', // word suggestions
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',     // hand tracking
   'https://storage.googleapis.com/mediapipe-models/',                      // hand tracking
-  'https://bleuboard-spatial-bridge-526005048954.us-central1.run.app',     // AI copilot
   'https://earthquake.usgs.gov/'                                           // live earthquake globe
 ];
 
@@ -53,7 +52,9 @@ fs.cpSync(path.join(v2, 'assets'), path.join(out, 'assets'), {
   recursive: true, filter: f => !f.endsWith('.md')
 });
 
-const swapUrls = text => Object.entries(LOCAL_FILES).reduce((t, [url, [, to]]) => t.replaceAll(url, to), text);
+const swapUrls = text => Object.entries(LOCAL_FILES)
+  .reduce((t, [url, [, to]]) => t.replaceAll(url, to), text)
+  .replaceAll('\\n- AI In-World Copilot', ''); // sample text on a new flip deck
 Object.values(LOCAL_FILES).forEach(([from, to]) => put(from, to));
 
 await build({
@@ -64,6 +65,7 @@ await build({
   plugins: [{
     name: 'local-files',
     setup(b) {
+      b.onResolve({ filter: /agent\/copilot\.js$/ }, () => ({ path: path.join(here, 'no-copilot.js') }));
       b.onLoad({ filter: /v2[\\/]src[\\/].*\.js$/ }, args => ({
         contents: swapUrls(fs.readFileSync(args.path, 'utf8')), loader: 'js'
       }));
@@ -103,14 +105,27 @@ for (const [url, from] of Object.entries(SCRIPTS)) {
   put(from, to);
   html = html.replace(url, to);
 }
+
+// Features this app does not have must not be offered or described in it.
+swap('the Copilot button', /\s*<!-- Autonomous AI Copilot Toggle -->\s*<button id="btn-copilot"[\s\S]*?<\/button>/, '');
+for (const feature of ['In-World AI Spatial Copilot', '3D Handwriting-to-Typography OCR',
+  'VisionOS 3D Orbital Action Menu', 'Real-Time WebRTC Multiplayer']) {
+  swap(`the guide entry "${feature}"`, new RegExp(`\\s*<li><b>${feature}</b>.*</li>`), '');
+}
+swap('the guide introduction', / WebRTC Multiplayer,/, '');
+swap('the guide chapter 3 title', /AI Copilot, Vision &amp; 3D OCR/, 'Selection &amp; Hand Tracking');
+swap('the guide chapter 3 dot', /AI Copilot, Hands & 3D OCR/, 'Selection & Hand Tracking');
+swap('the guide chapter 5 title', /WebXR, Multiplayer &amp; Audio/, 'WebXR &amp; Audio');
+swap('the guide chapter 5 dot', /WebXR, Multiplayer & Spatial Audio/, 'WebXR & Spatial Audio');
 fs.writeFileSync(path.join(out, 'index.html'), html);
 fs.copyFileSync(path.join(here, 'android-bridge.js'), path.join(out, 'android-bridge.js'));
 
 // ── Offline check: nothing the app needs to start may come from the internet ──
+const NOT_IN_APP = /agent[\\/](copilot|vertex_search)\.js$/; // checked in the finished file below
 const appText = [
   html,
   ...fs.readdirSync(path.join(v2, 'src'), { recursive: true })
-    .filter(f => f.endsWith('.js'))
+    .filter(f => f.endsWith('.js') && !NOT_IN_APP.test(f))
     .map(f => swapUrls(fs.readFileSync(path.join(v2, 'src', f), 'utf8'))),
   ...fs.readdirSync(path.join(v2, 'styles')).map(f => fs.readFileSync(path.join(v2, 'styles', f), 'utf8'))
 ].join('\n');
@@ -121,6 +136,15 @@ if (remote.length) {
 ${remote.map(u => `  ${u}`).join('\n')}
 Fix: add the library to android/web/package.json and to SCRIPTS or LOCAL_FILES in build-web.mjs.
 If it is an optional extra that fails safely without a network, add it to ONLINE_ONLY instead.`);
+  process.exit(1);
+}
+// ── Copilot check: the privacy policy says the app never sends voice to our server ──
+const bundle = fs.readFileSync(path.join(out, 'app.js'), 'utf8');
+const visibleHtml = html.replace(/<!--[\s\S]*?-->/g, '');
+if (/\.run\.app|\/gemini\/|World Copilot/.test(bundle) || /copilot/i.test(visibleHtml)) {
+  console.error(`The Android app still contains Copilot or its server address.
+Fix: keep AI server calls inside v2/src/agent/copilot.js or vertex_search.js, which are left out of this app,
+and remove any Copilot text in build-web.mjs. If Copilot is meant to ship, read no-copilot.js first.`);
   process.exit(1);
 }
 console.log(`Web app built for offline use: ${out}`);
