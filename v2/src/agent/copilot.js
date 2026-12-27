@@ -24,7 +24,7 @@ let isListening = false;
  */
 export function initCopilotSystem() {
   createCopilotDrone();
-  initVoiceRecognition();
+  _initSpeechRecognitionFallback();
   initCopilotUI();
 }
 
@@ -214,30 +214,32 @@ let audioChunks = [];
 let silenceTimer = null;
 const SILENCE_MS = 1200; // send after 1.2 s of silence
 
-function initVoiceRecognition() {
-  // ── Gemini Live Audio path (primary) ──────────────────────────────────────
-  if (navigator.mediaDevices?.getUserMedia) {
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
-      mediaRecorder = new MediaRecorder(stream, { mimeType: _bestMime() });
-
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data?.size > 0) audioChunks.push(e.data);
-        // Reset silence timer on each chunk
-        clearTimeout(silenceTimer);
-        silenceTimer = setTimeout(() => _flushAudioToGemini(), SILENCE_MS);
-      };
-
-      mediaRecorder.onerror = (err) => {
-        console.warn('[copilot] MediaRecorder error, switching to SpeechRecognition:', err);
-        _initSpeechRecognitionFallback();
-      };
-    }).catch(() => _initSpeechRecognitionFallback());
-  } else {
-    _initSpeechRecognitionFallback();
+// The microphone is opened only while the user has the copilot switched on.
+async function openRecorder() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream, { mimeType: _bestMime() });
+  } catch (err) {
+    console.warn('[copilot] No microphone recording, using SpeechRecognition only:', err);
+    return;
   }
 
-  // ── Browser SpeechRecognition fallback ────────────────────────────────────
-  _initSpeechRecognitionFallback();
+  mediaRecorder.ondataavailable = (e) => {
+    if (e.data?.size > 0) audioChunks.push(e.data);
+    // Reset silence timer on each chunk
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => _flushAudioToGemini(), SILENCE_MS);
+  };
+
+  mediaRecorder.onerror = (err) => {
+    console.warn('[copilot] MediaRecorder error, using SpeechRecognition only:', err);
+  };
+}
+
+function closeRecorder() {
+  if (!mediaRecorder) return;
+  if (mediaRecorder.state === 'recording') mediaRecorder.stop();
+  mediaRecorder.stream.getTracks().forEach(t => t.stop());
 }
 
 async function _flushAudioToGemini() {
@@ -359,12 +361,17 @@ function _bestMime() {
 }
 
 
-export function startVoiceControl() {
+export async function startVoiceControl() {
   if (isListening) return;
   isListening = true;
   updateVoiceUI();
+  await openRecorder();
+  if (!isListening) { // switched off while the permission prompt was open
+    closeRecorder();
+    return;
+  }
   // Start MediaRecorder (Gemini path)
-  if (mediaRecorder && mediaRecorder.state === 'inactive') {
+  if (mediaRecorder && mediaRecorder.state === 'inactive' && mediaRecorder.stream.active) {
     audioChunks = [];
     mediaRecorder.start(250); // 250 ms timeslices → ondataavailable fires frequently
   }
@@ -376,7 +383,7 @@ export function stopVoiceControl() {
   if (!isListening) return;
   isListening = false;
   updateVoiceUI();
-  if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+  closeRecorder();
   try { if (speechRecognizer) speechRecognizer.stop(); } catch (_) {}
   clearTimeout(silenceTimer);
 }
