@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Syne;font-weight:800;src:url(../../web/node_modules/@fontsource/syne/files/syne-latin-800-normal.woff2)}
+@font-face{font-family:Outfit;font-weight:500;src:url(../../web/node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff2)}
+body{margin:0;width:1024px;height:500px;position:relative;overflow:hidden;
+ background:radial-gradient(circle at 50% 45%,#3b3fd8 0,#2a2fa8 38%,#1b1d78 75%,#17175f 100%)}
+svg{position:absolute;inset:0}
+.t{position:absolute;left:0;right:0;text-align:center;color:#fff}
+h1{font:800 53px/1 Syne;margin:0;top:202px;font-variant-numeric:lining-nums;letter-spacing:-1px;white-space:nowrap;text-shadow:0 4px 24px #11135299}
+p{font:500 33px/1 Outfit;margin:0;top:284px;color:#d7e6ff}
+</style>
+<svg viewBox="0 0 1024 500" fill="none" stroke-linecap="round">
+  <defs>
+    <radialGradient id="g" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".13" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0a0a40" stop-opacity=".5"/></radialGradient>
+    <filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="11"/></filter>
+  </defs>
+  <g id="links" stroke-width="11">
+    <path id="a" stroke="#f472b6" d="M170 120C290 30 420 60 512 112"/>
+    <path stroke="#fbbf24" d="M854 120C740 30 610 60 512 112"/>
+    <path stroke="#34d399" d="M190 392C300 470 410 455 512 402"/>
+    <path stroke="#22d3ee" d="M834 392C730 470 620 455 512 402"/>
+  </g>
+  <use href="#links" filter="url(#b)" opacity=".75"/>
+  <g>
+    <g fill="#f472b6"><circle cx="170" cy="120" r="52"/><circle cx="317" cy="62" r="11"/></g>
+    <g fill="#fbbf24"><circle cx="854" cy="120" r="52"/><circle cx="700" cy="60" r="11"/></g>
+    <g fill="#34d399"><circle cx="190" cy="392" r="46"/><circle cx="330" cy="445" r="11"/></g>
+    <g fill="#22d3ee"><circle cx="834" cy="392" r="46"/><circle cx="690" cy="446" r="11"/></g>
+    <circle cx="512" cy="112" r="36" fill="#60a5fa"/><circle cx="512" cy="402" r="36" fill="#a78bfa"/>
+  </g>
+  <g fill="url(#g)">
+    <circle cx="170" cy="120" r="52"/><circle cx="854" cy="120" r="52"/><circle cx="190" cy="392" r="46"/><circle cx="834" cy="392" r="46"/><circle cx="512" cy="112" r="36"/><circle cx="512" cy="402" r="36"/>
+  </g>
+</svg>
+<h1 class="t">BLEUUBOARD 4D</h1><p class="t">Draw your ideas in 3D space</p>
