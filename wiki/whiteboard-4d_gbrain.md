@@ -379,15 +379,16 @@ A Kotlin WebView shell in `android/` runs the `v2` web app. Every Gradle build b
 - The first release ships without Copilot (2026-12-27). `android/web/no-copilot.js` replaces it in the app only, and the build fails if its server address or calls return. The website keeps it.
 - Boards save to IndexedDB every 5 seconds and when the app is hidden (`v2/src/session/autosave.js`). This also applies to the website.
 
+- The privacy policy is hosted on GitHub Pages from the `gh-pages` branch, so publishing it never touches the live whiteboard: https://navakanth1984.github.io/whiteboard-4d/privacy.html. It covers the Android app only. `android/play-store/build-policy-page.mjs` makes the page.
+
 ### Verified
 - 6 of 6 save tests pass (`npm test --prefix web`); 5 of the first 5 failed on the old code, and 6 deliberate breaks were caught.
 - 4 of 4 Voice button tests pass (same command); 2 failed on the old code.
-- 13 of 13 device checks pass on emulator `medium_phone` (`android/web/test/device.mjs`): offline first launch, no prompts at launch, drawing, layout, restore after a forced close, Save, Load picker, microphone asked only on use, and Voice after a refusal (this check failed on the old build).
+- 14 of 14 device checks pass on emulator `medium_phone` (`android/web/test/device.mjs`): offline first launch, no prompts at launch, drawing, layout, restore after a forced close, Save, Load picker, microphone asked only on use, and Voice after a refusal (this check failed on the old build), and the policy link opening in the browser.
 - With the microphone allowed, Voice starts listening on the emulator. No spoken command was tested.
 - Signed bundle 1.0.1 (10003) builds, and `jar verified` passes.
 
 ### Known Gaps
 - Not tested: a real phone, tablet, landscape, camera, video, 3D scans, a spoken Voice command, opening a saved file from start to finish, the release-signed build on a device, or the desktop website after the save changes.
 - First launch took 5 to 25 seconds on the emulator (slowest just after it started). Not timed on a phone.
-- `PRIVACY_POLICY.md` is filled in but not published as a web page or linked in the app.
 - Store graphics don't exist yet.

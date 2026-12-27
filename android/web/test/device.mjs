@@ -203,6 +203,20 @@ try {
     await tapVoice();
     must(await label() === 'VOICE', 'the button still looks on after turning it off');
   });
+  await check('the guide links to the privacy policy, which opens in the browser', async () => {
+    await js(`document.getElementById('btn-guide').click()`, true);
+    const reachable = await until('the link', () => js(`(() => {
+      const a = document.getElementById('privacy-link');
+      a.scrollIntoView();
+      const r = a.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === a;
+    })()`), 8000);
+    must(reachable, 'something covers the link');
+    await js(`document.getElementById('privacy-link').click()`, true);
+    await until('the browser', () => { const front = focus(); return /=Window/.test(front) && !front.includes(PKG); }, 15000);
+    must(/github\.io/.test(tryShell('dumpsys', 'activity', 'activities')), 'the browser was not given the policy address');
+    await back();
+  });
 } finally {
   sh('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable');
   tryShell('am', 'force-stop', PKG);

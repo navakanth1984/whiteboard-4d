@@ -17,7 +17,7 @@ Run these from the `android` folder:
 Raise `versionCode` in `app/build.gradle.kts` before each upload. Play rejects a number it has already seen.
 
 ## Before the first upload
-- Publish `PRIVACY_POLICY.md` as a public web page, set its effective date to that day, and link it inside the app. Use `DATA_SAFETY.md` for the Play Console forms.
+- The privacy policy is live at https://navakanth1984.github.io/whiteboard-4d/privacy.html, and the app's guide links to it. After changing `PRIVACY_POLICY.md`, update its effective date, run `node build-policy-page.mjs privacy.html` in this folder, and commit the result to the `gh-pages` branch. Use `DATA_SAFETY.md` for the Play Console forms.
 - Multiplayer and handwriting recognition have code but no button that opens them, so the policy leaves them out. If either becomes usable, update the policy first: multiplayer contacts PeerJS and Google servers and shows players' IP addresses to each other, and handwriting recognition downloads from jsDelivr.
 - Prepare a 512x512 icon, a 1024x500 feature graphic and phone screenshots.
 - Start with **internal testing**, then closed testing. A personal account created after 13 November 2023 needs 12 testers for 14 days in a row before it can apply for production.

@@ -3,6 +3,9 @@
 ## 2026-12-27 (Android app)
 Built an offline Android app from `v2` and fixed boards losing drawings, pictures and text rings on reload. Copilot left out of the app. Verified: 6/6 save tests, 12/12 emulator checks, signed bundle 10003. Open: real-phone test, published privacy policy with an in-app link, store graphics, Play upload. Details: [Android app](whiteboard-4d_gbrain.md#android-app).
 
+## 2026-12-27 (Privacy policy)
+Published the Android privacy policy on GitHub Pages and linked it in the app's guide. Verified: the live page matches the built page and opens signed out; 14/14 device checks. The live whiteboard was not redeployed.
+
 ## 2026-12-27 (Voice button)
 Fixed the Voice button staying on after the microphone is refused. Two causes: `voice_commands.js` never cleared its listening state, and Android's WebView sends the page no error for a refused speech request, so `android-bridge.js` now asks through `getUserMedia` and passes the refusal on. Verified: 13/13 device checks and 10/10 unit tests.
 

@@ -30,8 +30,12 @@ const SCRIPTS = {
   'https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js': 'lz-string/libs/lz-string.min.js'
 };
 
+// Play needs a link to the policy inside the app. The website is not covered by this policy.
+const PRIVACY_POLICY = 'https://navakanth1984.github.io/whiteboard-4d/privacy.html';
+
 // Optional extras that may use the network. The board must work when these fail.
 const ONLINE_ONLY = [
+  PRIVACY_POLICY,                                                          // opens in the browser
   'https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/',              // brand logos on nodes
   'https://cdn.jsdelivr.net/gh/first20hours/google-10000-english@master/', // word suggestions
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',     // hand tracking
@@ -117,6 +121,8 @@ swap('the guide chapter 3 title', /AI Copilot, Vision &amp; 3D OCR/, 'Selection 
 swap('the guide chapter 3 dot', /AI Copilot, Hands & 3D OCR/, 'Selection & Hand Tracking');
 swap('the guide chapter 5 title', /WebXR, Multiplayer &amp; Audio/, 'WebXR &amp; Audio');
 swap('the guide chapter 5 dot', /WebXR, Multiplayer & Spatial Audio/, 'WebXR & Spatial Audio');
+swap('the end of the guide', /(<button class="guide-skip"[^>]*>.*?<\/button>)/,
+  `$1\n    <a id="privacy-link" href="${PRIVACY_POLICY}" style="display:block;padding:14px;text-align:center;font-size:13px;color:#9cc2ff">Privacy policy</a>`);
 fs.writeFileSync(path.join(out, 'index.html'), html);
 fs.copyFileSync(path.join(here, 'android-bridge.js'), path.join(out, 'android-bridge.js'));
 

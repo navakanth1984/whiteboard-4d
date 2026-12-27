@@ -23,4 +23,4 @@ Why "No" is accurate for this version:
 These answers would be wrong. It sends voice recordings to a server and to Google's Gemini API, which keeps them for a limited time. Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms) also rule out apps directed at, or likely to be used by, under-18s. See `android/web/no-copilot.js`.
 
 ## Before relying on these answers
-Publish `PRIVACY_POLICY.md` as a public web page, and set its effective date to the day it goes live. Play doesn't accept a PDF.
+Check that the live policy, https://navakanth1984.github.io/whiteboard-4d/privacy.html, still matches `PRIVACY_POLICY.md`. Enter that address in Play Console.
