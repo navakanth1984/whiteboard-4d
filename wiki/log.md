@@ -1,5 +1,8 @@
 # Execution Log
 
+## 2026-12-27 (Android app)
+Built an offline Android app from `v2` and fixed boards losing drawings, pictures and text rings on reload. Copilot left out of the app. Verified: 6/6 save tests, 12/12 emulator checks, signed bundle 10003. Open: real-phone test, published privacy policy with an in-app link, store graphics, Play upload. Details: [Android app](whiteboard-4d_gbrain.md#android-app).
+
 ## 2026-08-20 (QA lead sweep — 6 parallel subagents + fix round)
 Ran a full-surface QA sweep of BleuuBoard v2 (staging `bleuboard-dev.vercel.app/v2/`, branch
 `feat/gemini-copilot-backend`), one subagent per feature area from the wiki's documented feature

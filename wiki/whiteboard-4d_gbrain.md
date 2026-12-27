@@ -367,3 +367,25 @@ object (Databricks node card) via the actual UI flow, then:
 - **Conclusion: the 2026-08-18 physics drag-snap-back fix (commits `1e13a63`/`a074be6`) has NOT
   regressed.** Both edit paths confirmed independently.
    - Added `:focus-visible` focus ring styles (`outline: 2px solid #38bdf8`) in `v2/styles/main.css`.
+
+## Android app
+
+**Status**: Verified on an emulator 2026-12-27, branch `feat/android-play-readiness`, draft PR 9. Not on Google Play.
+
+A Kotlin WebView shell in `android/` runs the `v2` web app. Every Gradle build bundles `v2` through `android/web/build-web.mjs`, so `v2` stays the only source and the board starts with no network. Package `com.bleuboard.whiteboard4d`, target API 36, minimum API 26. Build and test steps: `android/play-store/publish_runbook.md`.
+
+### Decisions
+- Android stays in this repo (2026-12-27): it bundles `v2` at build time.
+- The first release ships without Copilot (2026-12-27). `android/web/no-copilot.js` replaces it in the app only, and the build fails if its server address or calls return. The website keeps it.
+- Boards save to IndexedDB every 5 seconds and when the app is hidden (`v2/src/session/autosave.js`). This also applies to the website.
+
+### Verified
+- 6 of 6 save tests pass (`npm test --prefix web`); 5 of the first 5 failed on the old code, and 6 deliberate breaks were caught.
+- 12 of 12 device checks pass on emulator `medium_phone` (`android/web/test/device.mjs`): offline first launch, no prompts at launch, drawing, layout, restore after a forced close, Save, Load picker, microphone asked only on use.
+- Signed bundle 1.0.1 (10003) builds, and `jar verified` passes.
+
+### Known Gaps
+- Not tested: a real phone, tablet, landscape, camera, video, 3D scans, Voice with the microphone allowed, opening a saved file from start to finish, the release-signed build on a device, or the desktop website after the save changes.
+- The Voice button stays on "VOICE ON" after the microphone is refused.
+- `PRIVACY_POLICY.md` still has placeholders, isn't published, and isn't linked in the app.
+- Store graphics don't exist yet.
