@@ -1605,3 +1605,22 @@ canvas#pip-canvas {
 .ubtn span.material-symbols-outlined {
   font-size: 18px;
 }
+
+/* ════════ PHONE LAYOUT: one place for each floating control ════════
+   From the bottom up: tool bar (14px), view switch (84px),
+   radar on the left and D-pad on the right (144px), then status and object actions. */
+@media (max-width: 819px) {
+  .tb-logo em, .tb-telemetry { display: none; }
+  .tb-avatar-btn { flex-shrink: 0; }
+  .tb-logo { order: -2; }
+  #btn-utilities { order: -1; }
+
+  #brush-picker { left: 12px; right: auto; }
+  .glass-drawer { left: 12px; }
+  #stroke-assist-popup { left: 12px !important; right: 12px; }
+
+  #spatial-dpad { bottom: 144px; }
+  #holomap-radar-widget { left: 12px; right: auto !important; bottom: 144px !important; }
+  #hud { left: 12px; bottom: 294px; transform: none; }
+  #object-action-dock { bottom: 332px; }
+}

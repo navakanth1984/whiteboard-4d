@@ -6,6 +6,7 @@ web/node_modules/
 web/dist/
 
 # Signing: never commit these
-keystore.properties
+keystore.properties*
+!keystore.properties.example
 *.keystore
 *.jks

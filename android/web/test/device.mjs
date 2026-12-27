@@ -1,0 +1,169 @@
+// Checks a debug build on a running emulator or phone.
+//   node test/device.mjs <path to app-debug.apk>
+// Uses only the app's own debug data; it reinstalls the debug app to start clean.
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+
+const adb = path.join(process.env.ANDROID_HOME, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
+const PKG = 'com.bleuboard.whiteboard4d.debug';
+const PORT = 9333;
+const sh = (...a) => execFileSync(adb, a, { encoding: 'utf8', timeout: 60000 }).trim();
+const tryShell = (...a) => { try { return sh('shell', ...a); } catch { return ''; } };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const until = async (what, fn, ms = 25000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const v = await Promise.resolve().then(fn).catch(() => null);
+    if (v) return v;
+    await wait(400);
+  }
+  throw new Error(`timed out waiting for ${what}`);
+};
+const focus = () => (tryShell('dumpsys', 'window').match(/mCurrentFocus=.*/) || [''])[0];
+
+const results = [];
+const check = async (name, fn) => {
+  try {
+    const detail = await fn();
+    results.push(true);
+    console.log(`PASS  ${name}${detail ? `  (${detail})` : ''}`);
+  } catch (e) {
+    results.push(false);
+    console.log(`FAIL  ${name}\n      ${e.message}`);
+  }
+};
+const must = (ok, message) => { if (!ok) throw new Error(message); };
+
+let ws, nextId = 0;
+const waiting = new Map();
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = ++nextId;
+  const timer = setTimeout(() => reject(new Error(`${method} got no reply`)), 15000);
+  waiting.set(id, m => { clearTimeout(timer); resolve(m.result); });
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const js = async (expression, userGesture = false) => {
+  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || 'script error');
+  return r.result.value;
+};
+const start = async () => {
+  sh('shell', 'am', 'start', '-n', `${PKG}/com.bleuboard.whiteboard4d.MainActivity`);
+  ws?.close();
+  await until('the app page', async () => {
+    const pid = tryShell('pidof', PKG);
+    if (!pid) return null;
+    sh('forward', `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`);
+    const [page] = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+    if (!page?.url.includes('index.html')) return null;
+    ws = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = bad; });
+    ws.onmessage = e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); waiting.delete(m.id); };
+    return true;
+  });
+  await until('the board to start', () => js('!!window.__historyProbe'));
+};
+const stop = () => sh('shell', 'am', 'force-stop', PKG);
+const types = () => js('window.__historyProbe.objects.map(o => o.type).join()');
+const draw = async () => {
+  await js(`document.querySelector('[data-mode=draw]').click()`, true);
+  await wait(500);
+  const pt = i => ({ x: 90 + i * 14, y: Math.round(330 + 40 * Math.sin(i / 2)) });
+  await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt(0)] });
+  for (let i = 1; i < 14; i++) {
+    await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt(i)] });
+    await wait(40);
+  }
+  await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await wait(1200);
+};
+const back = async () => { sh('shell', 'input', 'keyevent', '4'); await wait(1500); };
+
+tryShell('pm', 'uninstall', PKG);
+sh('install', process.argv[2]);
+// First launch is offline, so nothing can come from an earlier cache.
+sh('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable');
+try {
+  await check('starts with no network on first launch', async () => { await wait(1500); await start(); });
+  await check('does not ask for camera or microphone at launch', async () => {
+    await wait(2500);
+    must(!/GrantPermissions/.test(focus()), 'a permission prompt is on screen');
+  });
+  await check('back button closes the guide', async () => {
+    await until('the guide', () => js(`getComputedStyle(document.getElementById('guide-overlay')).display !== 'none'`));
+    await back();
+    must(await js(`getComputedStyle(document.getElementById('guide-overlay')).display === 'none'`), 'the guide is still open');
+  });
+  await check('draws with touch', async () => { await draw(); must(/stroke/.test(await types()), 'no stroke was made'); });
+  await check('phone controls do not overlap or leave the screen', async () => {
+    const bad = await js(`(() => {
+      const ids = ['topbar','bottombar','pov-dock','spatial-dpad','holomap-radar-widget','brush-picker','hud','stroke-assist-popup'];
+      const boxes = ids.map(id => [id, document.getElementById(id)]).filter(([, e]) => e && getComputedStyle(e).display !== 'none')
+        .map(([id, e]) => [id, e.getBoundingClientRect()]);
+      const out = boxes.filter(([, r]) => r.left < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1).map(([id]) => id + ' leaves the screen');
+      boxes.forEach(([a, r], i) => boxes.slice(i + 1).forEach(([b, s]) => {
+        if (r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom) out.push(a + ' overlaps ' + b);
+      }));
+      return boxes.length < 6 ? 'only ' + boxes.length + ' controls found' : out.join(', ');
+    })()`);
+    must(!bad, bad);
+  });
+  await check('the drawing is still there after the app is killed', async () => {
+    await wait(5500);
+    stop();
+    await start();
+    await until('the drawing to come back', async () => /stroke/.test(await types()), 8000);
+  });
+  await check('leaving the app saves at once', async () => {
+    await js(`document.querySelector('[data-mode=nav]').click()`, true);
+    const before = await js('window.__historyProbe.objects.length');
+    await draw();
+    must(await js('window.__historyProbe.objects.length') === before + 1, 'test setup: the second stroke was not drawn');
+    sh('shell', 'input', 'keyevent', '3');
+    await wait(1500);
+    stop();
+    await start();
+    await until('both drawings', async () => await js('window.__historyProbe.objects.length') === before + 1, 8000);
+  });
+  await check('Save Session opens the save screen and writes a file', async () => {
+    const name = 'bleuboard-session';
+    await js(`document.getElementById('btn-export').click()`, true);
+    await until('the save screen', () => /documentsui/i.test(focus()), 12000);
+    await wait(1500);
+    tryShell('uiautomator', 'dump', '/sdcard/bleu-ui.xml');
+    const ui = tryShell('cat', '/sdcard/bleu-ui.xml');
+    tryShell('rm', '/sdcard/bleu-ui.xml');
+    const button = ui.split('>').find(n => /text="save"/i.test(n) && /Button/.test(n));
+    must(button, 'no Save button found');
+    const [x1, y1, x2, y2] = button.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number);
+    const listed = () => tryShell('ls', '/sdcard/Download').split('\n').filter(f => f.startsWith(name)).length;
+    const before = listed();
+    sh('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1));
+    await until('the saved file', () => listed() > before, 8000);
+    const file = sh('shell', 'ls', '-t', '/sdcard/Download').split('\n').find(f => f.startsWith(name)).trim();
+    const saved = JSON.parse(sh('shell', 'cat', `"/sdcard/Download/${file}"`));
+    must(saved.objects.some(o => o.type === 'stroke'), 'the saved file has no drawing in it');
+    return file;
+  });
+  await check('Load Session opens the file picker, and still works after cancelling', async () => {
+    await until('the app', () => focus().includes(PKG));
+    for (let i = 0; i < 2; i++) {
+      await js(`document.getElementById('btn-import').click()`, true);
+      await until('the file picker', () => /documentsui/i.test(focus()), 12000);
+      await back();
+      await until('the app', () => focus().includes(PKG), 8000);
+    }
+  });
+  await check('asks for the microphone only when a feature uses it', async () => {
+    js(`navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 1, () => 0)`, true).catch(() => {});
+    await until('the permission prompt', () => /GrantPermissions/.test(focus()), 12000);
+    await back();
+  });
+} finally {
+  sh('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable');
+  tryShell('am', 'force-stop', PKG);
+  sh('forward', '--remove', `tcp:${PORT}`);
+}
+const failed = results.filter(ok => !ok).length;
+console.log(`\n${results.length - failed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
