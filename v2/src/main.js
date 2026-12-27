@@ -111,6 +111,7 @@ import {
 import {
   initGamerNav,
   updateGamerNav,
+  getPose,
   handlePointerDown,
   handlePointerMove,
   handlePointerUp,
@@ -133,7 +134,7 @@ import {
   isDirectDragging
 } from './nav/transform.js';
 
-import { initFlight, updateFlight } from './nav/flight.js';
+import { initFlight, updateFlight, flyTo } from './nav/flight.js';
 import { initAvatarPickerUI } from './ui/avatar_picker.js';
 import { initHUDSystem, updateHUD } from './ui/hud.js';
 import { initGuideSystem, showGuide } from './ui/guide.js';
@@ -156,6 +157,8 @@ import { initOrbitalMenuSystem, summonOrbitalMenu, dismissOrbitalMenu, updateOrb
 import { initHolomapSystem, updateHolomap, toggleHolomap } from './ui/holomap.js';
 import { initPostprocessing, setBloomEnabled, setBloomStrength } from './fx/postprocessing.js';
 import { initFlipDeckSystem, addFlipDeckCard } from './objects/flip_deck.js';
+import { addGeoJSON } from './objects/geo_map.js';
+import { LIMITS as MAP_LIMITS } from './geo/geojson.js';
 import { exportSceneToGLB } from './export/scene_export.js';
 import { initPhysics, updatePhysics, registerPhysicsBody } from './physics/rapier_engine.js';
 import { initVoiceCommandsSystem } from './agent/voice_commands.js';
@@ -276,6 +279,32 @@ function setupUIUtilities() {
           }
         };
         reader.readAsText(file);
+      }
+    });
+  }
+
+  // Import a GeoJSON map
+  const btnMap = document.getElementById('btn-import-map');
+  const mapInput = document.getElementById('map-input');
+  if (btnMap && mapInput) {
+    btnMap.addEventListener('click', () => mapInput.click());
+    mapInput.addEventListener('change', async () => {
+      const file = mapInput.files[0];
+      mapInput.value = ''; // so the same file can be chosen again
+      if (!file) return;
+      try {
+        if (file.size > MAP_LIMITS.bytes) throw new Error('This map is too big. Use a file under 10 MB.');
+        const { position, heading } = getPose();
+        position.x += Math.sin(heading) * 14;
+        position.z -= Math.cos(heading) * 14;
+        position.y = 6;
+        const map = addGeoJSON(await file.text(), file.name.replace(/\.[^.]*$/, ''), position);
+        map.root.rotation.y = -heading; // facing you
+        if (utilsDrawer) utilsDrawer.classList.remove('show');
+        flyTo(map);
+      } catch (err) {
+        console.error('Map import failed:', err);
+        alert(err.message);
       }
     });
   }

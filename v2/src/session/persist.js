@@ -6,6 +6,7 @@ import { addSpatialCard, CARD_PRESETS } from '../objects/models.js';
 import { addIconNode, addSticker } from '../objects/stickers.js';
 import { addImagePanel } from '../objects/media.js';
 import { addMiniBoard } from '../objects/board.js';
+import { addGeoMap } from '../objects/geo_map.js';
 import { addSplatObject } from '../objects/splat.js';
 import { create3DCodeCard } from '../objects/code_card.js';
 import { createFlipDeck } from '../objects/flip_deck.js';
@@ -52,6 +53,10 @@ const KINDS = {
   image: {
     save: o => o.savedSrc && { src: o.savedSrc },
     load: (rec, surf) => new Promise(done => addImagePanel(rec.src, surf.point, rec.color, done))
+  },
+  geo_map: {
+    save: o => o.geo && { geo: o.geo },
+    load: (rec, surf) => addGeoMap(rec.geo, rec.label, surf.point, rec.color)
   },
   splat: {
     save: o => o.preset && !o.isCustom && { presetId: o.preset.id },

@@ -86,6 +86,12 @@ export function updateFlight(dt) {
   if (leg.t === 1) { route.shift(); leg = null; }
 }
 
+/** Takes you to an object, as "go to" does. */
+export function flyTo(object) {
+  stopFlight();
+  route = [{ goTo: object.label, object }];
+}
+
 const WORDS = { up: ['up', 'down'], forward: ['forward', 'back'], right: ['right', 'left'] };
 function describe(step) {
   if (step.stop) return 'Stopped';
@@ -106,7 +112,8 @@ export function runNavigation(raw) {
   const steps = parseNav(raw);
   if (!steps.length) return null;
   const here = getPose().position;
-  const seen = objects.filter(o => o.root?.visible);
+  // Places on a map can be named too.
+  const seen = objects.filter(o => o.root?.visible).flatMap(o => [o, ...(o.places || [])]);
   for (const step of steps) {
     const name = step.goTo || step.lookAt;
     if (!name) continue;

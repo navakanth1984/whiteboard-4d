@@ -2,6 +2,8 @@
 //   node test/device.mjs <path to app-debug.apk> [part of a check's name, to run only that one]
 // Uses only the app's own debug data; it reinstalls the debug app to start clean.
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const adb = path.join(process.env.ANDROID_HOME, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
@@ -237,8 +239,11 @@ try {
       return b.contains(document.elementFromPoint(...p)) ? p.map(Math.round) : null;
     })()`);
     must(spot, 'the command button is covered or off screen');
-    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: spot[0], y: spot[1] }] });
-    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const tap = async ([px, py]) => {
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: px, y: py }] });
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await tap(spot);
     await until('the box to take typing', () => js(`document.activeElement.id === 'command-input'`), 5000);
     // Not through the on-screen keyboard: the first time it opens in a new install, Google's
     // keyboard may cover the app with its own stylus lesson. This enters text the way it does.
@@ -331,6 +336,34 @@ try {
       await back();
       await until('the app', () => focus().includes(PKG), 8000);
     }
+  });
+  await check('imports a GeoJSON map with the file picker, and flies to a place on it', async () => {
+    await emptyBoard('tps');
+    const name = 'bleu-check.geojson';
+    const file = path.join(os.tmpdir(), name);
+    const at = (label, type, coordinates) => ({ type: 'Feature', properties: { name: label }, geometry: { type, coordinates } });
+    fs.writeFileSync(file, JSON.stringify({ type: 'FeatureCollection', features: [
+      at('Hyderabad', 'Point', [78.49, 17.39]), at('Warangal', 'Point', [79.59, 17.97]), at('Road', 'LineString', [[78.49, 17.39], [79.59, 17.97]]),
+      at('Area', 'Polygon', [[[78, 17], [80, 17], [80, 19], [78, 19], [78, 17]]])] }));
+    sh('push', file, `/sdcard/Download/${name}`);
+    fs.rmSync(file);
+    try {
+      await js(`document.getElementById('btn-import-map').click()`, true);
+      await until('the file picker', () => /documentsui/i.test(focus()), 30000);
+      await wait(2000);
+      await tapOn(name, n => n.includes(`text="${name}"`));
+      await until('the map', async () => await types() === 'geo_map', 15000);
+    } finally {
+      sh('shell', 'rm', `/sdcard/Download/${name}`);
+    }
+    const pose = () => js(`JSON.stringify(window.__gamerTelemetry.pos)`);
+    const settle = async () => { let a; do { a = await pose(); await wait(700); } while (a !== await pose()); };
+    await settle();
+    const result = await js(`window.__voiceCommandsProbe.execute('go to warangal').actionTaken`);
+    must(result === 'Going to Warangal', result);
+    await settle();
+    const gap = await js(`(() => { const o = window.__historyProbe.objects[0], p = o.root.position.clone(); o.places.find(x => x.label === 'Warangal').root.getWorldPosition(p); return p.distanceTo(window.__gamerTelemetry.pos); })()`);
+    must(gap < 8, `stopped ${gap.toFixed(1)} away from the place`);
   });
   await check('asks for the microphone when Presentation is tapped', async () => {
     await js(`document.getElementById('btn-rec').click()`, true);

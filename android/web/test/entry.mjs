@@ -1,5 +1,5 @@
 export * as THREE from 'three';
-export { scene } from '../../../v2/src/core/scene.js';
+export { scene, placeTargets } from '../../../v2/src/core/scene.js';
 export { objects, clearAllObjects, removeObj, undoLast, redoLast } from '../../../v2/src/core/history.js';
 export * as strokes from '../../../v2/src/draw/strokes.js';
 export * as persist from '../../../v2/src/session/persist.js';
@@ -19,3 +19,5 @@ export * as flight from '../../../v2/src/nav/flight.js';
 export { parseAndExecuteVoiceCommand } from '../../../v2/src/agent/voice_commands.js';
 export { selectObject, deselectObject } from '../../../v2/src/nav/transform.js';
 export { getCurrentMode, setMode } from '../../../v2/src/ui/modes.js';
+export * as geo from '../../../v2/src/geo/geojson.js';
+export { addGeoJSON } from '../../../v2/src/objects/geo_map.js';

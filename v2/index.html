@@ -261,6 +261,7 @@
   <div class="utils-grid">
     <button class="ubtn" id="btn-export"><span class="material-symbols-outlined">save</span>💾 Save Session (JSON)</button>
     <button class="ubtn" id="btn-import"><span class="material-symbols-outlined">file_open</span>📂 Load Session (JSON)</button>
+    <button class="ubtn" id="btn-import-map"><span class="material-symbols-outlined">map</span>Import Map (GeoJSON)</button>
     <button class="ubtn" id="btn-export-glb" style="background:linear-gradient(135deg,rgba(56,189,248,0.25),rgba(168,85,247,0.25));color:#38bdf8;"><span class="material-symbols-outlined">view_in_ar</span>🚀 Export 3D Scene (.GLB)</button>
     <button class="ubtn" id="btn-share-link" style="color:#9fd;"><span class="material-symbols-outlined">share</span>🔗 Share &amp; Export Hub</button>
     <button class="ubtn" id="btn-reset"><span class="material-symbols-outlined">videocam</span>⟳ Reset Camera View</button>
@@ -274,6 +275,7 @@
     <button class="ubtn" id="btn-audio-rec"><span class="material-symbols-outlined">mic</span>🎙️ Audio Recording</button>
     <button class="ubtn danger" id="btn-clear" style="color:#f87171;"><span class="material-symbols-outlined">delete_sweep</span>🗑️ Clear All Objects</button>
   </div>
+  <input type="file" id="map-input" accept=".geojson,.json" style="display:none">
   <input type="file" id="import-input" accept=".json" style="display:none">
 </div>
 
@@ -461,6 +463,7 @@
         <li><b>3D Ink &amp; Extruded Text</b> — Paint glowing 3D tubes in mid-air or place extruded solid typography anywhere.</li>
         <li><b>3D Gaussian Splatting (.SPZ)</b> — Place and manipulate photorealistic 3D point cloud scans with real-time 3D gizmos.</li>
         <li><b>Interactive Live Code Sandbox</b> — Place glass JavaScript terminals in space and execute live code in real time.</li>
+        <li><b>3D Maps</b> — <b>UTILITIES → Import Map</b> turns a GeoJSON file into markers, routes and raised areas. Say or type <i>go to</i> and a place name to fly there.</li>
         <li><b>High-Visibility Flow Links</b> — Connect cards and architecture nodes with thick glowing neon pipelines and animated energy signal pulses.</li>
       </ul>
     </div>
