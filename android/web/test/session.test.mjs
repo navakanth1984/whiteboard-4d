@@ -124,3 +124,41 @@ test('scale survives for objects whose creator returns its own record', async ()
   assert.equal(app.objects[0].userScale, 2);
   assert.equal(app.objects[0].root.scale.x, 2);
 });
+
+const twoSeconds = () => { for (let i = 0; i < 120; i++) app.physics.updatePhysics(1 / 60); };
+
+test('drawings and objects stay put, even when they touch', async () => {
+  await app.physics.initPhysics();
+  for (const y of [60, 100, 140]) draw([[100, y], [160, y + 10], [220, y], [280, y + 10]]);
+  const surf = { point: V(0, 5, 0), normal: V(0, 1, 0) };
+  app.addShape('sphere', surf, '#38bdf8');
+  app.addSpatialCard('gateway', surf);
+  const want = app.objects.map(o => [o.root.position.clone(), o.root.quaternion.clone()]);
+  assert.equal(want.length, 5);
+  twoSeconds();
+  app.objects.forEach((o, i) => {
+    near(o.root.position, want[i][0], 0.001);
+    assert.ok(o.root.quaternion.angleTo(want[i][1]) < 0.001, `${o.type} turned`);
+  });
+});
+
+test('a loaded object stays where, and how, it was saved', async () => {
+  await app.physics.initPhysics();
+  await app.persist.loadSessionData({ v: 2, objects: [
+    { id: 1, type: 'shape', label: 'sphere', color: '#fff', pos: [1, 8, 2], rot: [0.5, 0, 0.3] }] });
+  twoSeconds();
+  near(app.objects[0].root.position, V(1, 8, 2), 0.001);
+  assert.ok(Math.abs(app.objects[0].root.rotation.x - 0.5) < 0.001, 'the saved rotation was lost');
+});
+
+test('a toss moves the tossed object from where it is, and nothing else', async () => {
+  await app.physics.initPhysics();
+  const [a, b] = [V(20, 5, 0), V(-20, 5, 0)].map(point => app.addShape('sphere', { point, normal: V(0, 1, 0) }, '#fff'));
+  a.root.position.set(20, 9, 0);
+  const still = b.root.position.clone();
+  app.physics.applyImpulse(a.id, { x: 0, y: 0, z: -20 });
+  twoSeconds();
+  assert.ok(a.root.position.z < -0.5, 'the tossed object did not move');
+  assert.ok(Math.abs(a.root.position.y - 9) < 0.01, 'the toss started from an old position');
+  near(b.root.position, still, 0.001);
+});

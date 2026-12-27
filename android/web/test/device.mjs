@@ -67,10 +67,11 @@ const start = async () => {
 };
 const stop = () => sh('shell', 'am', 'force-stop', PKG);
 const types = () => js('window.__historyProbe.objects.map(o => o.type).join()');
-const draw = async () => {
-  await js(`document.querySelector('[data-mode=draw]').click()`, true);
+const draw = async (dy = 0) => {
+  // Tapping Ink while it is on turns it off, and a "convert" popup would catch the next touch.
+  await js(`document.getElementById('btn-conv-dismiss')?.click(); if (window.__currentMode !== 'draw') document.querySelector('[data-mode=draw]').click()`, true);
   await wait(500);
-  const pt = i => ({ x: 90 + i * 14, y: Math.round(330 + 40 * Math.sin(i / 2)) });
+  const pt = i => ({ x: 90 + i * 14, y: Math.round(330 + dy + 40 * Math.sin(i / 2)) });
   await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt(0)] });
   for (let i = 1; i < 14; i++) {
     await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt(i)] });
@@ -119,6 +120,16 @@ try {
   await check('icons load without a network', () =>
     until('the icon font', () => js(`[...document.fonts].some(f => /Material Symbols/.test(f.family) && f.status === 'loaded')`)).then(() => ''));
   await check('draws with touch', async () => { await draw(); must(/stroke/.test(await types()), 'no stroke was made'); });
+  await check('drawings stay where they were drawn', async () => {
+    await draw(-60);
+    await draw(-120);
+    await wait(10000);
+    // An untouched stroke's root never leaves the origin; its points hold the position.
+    const off = await js(`window.__historyProbe.objects.filter(o => o.type === 'stroke')
+      .map(o => Math.max(...[...o.root.position.toArray(), o.root.rotation.x, o.root.rotation.y, o.root.rotation.z].map(Math.abs)))`);
+    must(off.length >= 3, `test setup: only ${off.length} strokes were drawn`);
+    must(Math.max(...off) < 0.001, `untouched strokes moved or turned by ${off.map(n => n.toFixed(2))}`);
+  });
   await check('phone controls do not overlap or leave the screen', async () => {
     const bad = await js(`(() => {
       const ids = ['topbar','bottombar','pov-dock','spatial-dpad','holomap-radar-widget','brush-picker','hud','stroke-assist-popup'];

@@ -52,7 +52,9 @@ export function registerPhysicsBody(obj) {
   const hy = Math.max(0.2, size.y / 2);
   const hz = Math.max(0.1, size.z / 2);
 
-  const rigidBodyDesc = RAPIER.RigidBodyDesc.dynamic()
+  // Fixed until tossed: a dynamic body gets pushed away by anything it overlaps, so
+  // drawings and objects would drift from where the user put them.
+  const rigidBodyDesc = RAPIER.RigidBodyDesc.fixed()
     .setTranslation(pos.x, pos.y, pos.z)
     .setRotation({ x: rot.x, y: rot.y, z: rot.z, w: rot.w })
     .setLinearDamping(0.8)
@@ -88,7 +90,8 @@ export function updatePhysics(dt) {
   world.step();
 
   bodyMap.forEach(({ rigidBody, obj }) => {
-    if (!obj.root || !rigidBody) return;
+    // Only a tossed object is moved by physics.
+    if (!obj.root || !rigidBody || !rigidBody.isDynamic()) return;
 
     // Skip physics->visual sync for the object currently being manually dragged —
     // otherwise this overwrites the user's drag with the rigid body's stale transform.
@@ -134,6 +137,8 @@ export function syncBodyTransform(objectId, position, quaternion) {
 export function applyImpulse(objectId, impulseVector) {
   const item = bodyMap.get(objectId);
   if (!item || !item.rigidBody) return;
+  syncBodyTransform(objectId, item.obj.root.position, item.obj.root.quaternion);
+  item.rigidBody.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
   item.rigidBody.applyImpulse(impulseVector, true);
 }
 
