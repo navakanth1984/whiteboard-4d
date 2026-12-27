@@ -162,6 +162,31 @@ try {
     await start();
     await until('both drawings', async () => await js('window.__historyProbe.objects.length') === before + 1, 30000);
   });
+  await check('cards, boards, nodes and 3D scans can be picked and placed by touch', async () => {
+    await js(`document.getElementById('guide-skip-btn').click()`, true);
+    const tap = async ([x, y]) => {
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    for (const [mode, type] of [['card', 'card'], ['board', 'mini_board'], ['icon', 'icon'], ['splat', 'splat']]) {
+      await js(`document.getElementById('btn-clear').click(); document.querySelector('[data-mode=nav]').click(); document.querySelector('[data-mode=${mode}]').click()`, true);
+      await wait(600);
+      await tap(await js(`(() => { const r = document.querySelector('#pal-grid .pal-item').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(Math.round); })()`));
+      // The longest stretch of open board down the middle of the screen, while the panel is up.
+      const [top, bottom] = await js(`(() => {
+        let best = [0, 0], from = -1;
+        for (let y = 0; y <= innerHeight; y += 4) {
+          const open = y < innerHeight && document.elementFromPoint(innerWidth / 2, y)?.id === 'c';
+          if (open && from < 0) from = y;
+          if (!open && from >= 0) { if (y - from > best[1] - best[0]) best = [from, y]; from = -1; }
+        }
+        return best;
+      })()`);
+      must(bottom - top >= 150, `the ${mode} panel leaves only ${bottom - top} px of board to tap`);
+      await tap([await js('Math.round(innerWidth / 2)'), Math.round((top + bottom) / 2)]);
+      await until(`the ${mode} to be placed`, async () => await types() === type, 8000);
+    }
+  });
   await check('ink still shows where a deleted board stood', async () => {
     // The guide covers the board on a first launch, when this check runs alone.
     await js(`document.getElementById('guide-skip-btn').click()`, true);
