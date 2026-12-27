@@ -86,6 +86,15 @@ export function updateFlight(dt) {
   if (leg.t === 1) { route.shift(); leg = null; }
 }
 
+/** A spot straight ahead at floor level, and the turn that makes something there face you. */
+export function inFront(distance) {
+  const { position, heading } = getPose();
+  position.x += Math.sin(heading) * distance;
+  position.z -= Math.cos(heading) * distance;
+  position.y = 1;
+  return { position, facing: -heading };
+}
+
 /** Takes you to an object, as "go to" does. */
 export function flyTo(object) {
   stopFlight();

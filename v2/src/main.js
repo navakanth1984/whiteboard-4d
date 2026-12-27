@@ -111,7 +111,6 @@ import {
 import {
   initGamerNav,
   updateGamerNav,
-  getPose,
   handlePointerDown,
   handlePointerMove,
   handlePointerUp,
@@ -134,7 +133,7 @@ import {
   isDirectDragging
 } from './nav/transform.js';
 
-import { initFlight, updateFlight, flyTo } from './nav/flight.js';
+import { initFlight, updateFlight, flyTo, inFront } from './nav/flight.js';
 import { initAvatarPickerUI } from './ui/avatar_picker.js';
 import { initHUDSystem, updateHUD } from './ui/hud.js';
 import { initGuideSystem, showGuide } from './ui/guide.js';
@@ -294,12 +293,10 @@ function setupUIUtilities() {
       if (!file) return;
       try {
         if (file.size > MAP_LIMITS.bytes) throw new Error('This map is too big. Use a file under 10 MB.');
-        const { position, heading } = getPose();
-        position.x += Math.sin(heading) * 14;
-        position.z -= Math.cos(heading) * 14;
+        const { position, facing } = inFront(14);
         position.y = 6;
         const map = addGeoJSON(await file.text(), file.name.replace(/\.[^.]*$/, ''), position);
-        map.root.rotation.y = -heading; // facing you
+        map.root.rotation.y = facing;
         if (utilsDrawer) utilsDrawer.classList.remove('show');
         flyTo(map);
       } catch (err) {

@@ -365,6 +365,17 @@ try {
     const gap = await js(`(() => { const o = window.__historyProbe.objects[0], p = o.root.position.clone(); o.places.find(x => x.label === 'Warangal').root.getWorldPosition(p); return p.distanceTo(window.__gamerTelemetry.pos); })()`);
     must(gap < 8, `stopped ${gap.toFixed(1)} away from the place`);
   });
+  await check('plots a formula from the Utilities button, with no network', async () => {
+    await emptyBoard('tps');
+    await js(`document.getElementById('btn-graph').click()`, true);
+    await until('the box to take typing', () => js(`document.activeElement.id === 'command-input'`), 5000);
+    must(await js(`document.getElementById('command-input').value`) === 'graph z = ', 'the box does not start the formula');
+    await send('Input.insertText', { text: 'sin(x) * cos(y)' });
+    for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(type === 'keyDown' && { text: '\r' }) });
+    await until('the graph', async () => await types() === 'graph', 5000);
+    must(await js(`window.__historyProbe.objects[0].formula`) === 'z = sin(x) * cos(y)', 'the wrong formula was plotted');
+    await js(`document.getElementById('btn-command').click()`, true);
+  });
   await check('asks for the microphone when Presentation is tapped', async () => {
     await js(`document.getElementById('btn-rec').click()`, true);
     await until('the permission prompt', () => /GrantPermissions/.test(focus()), 30000);

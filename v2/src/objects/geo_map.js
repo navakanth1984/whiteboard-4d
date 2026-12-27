@@ -9,7 +9,7 @@ const COLOURS = ['#38bdf8', '#f472b6', '#34d399', '#fbbf24', '#a78bfa', '#fb7185
 
 const glow = colour => new THREE.MeshStandardMaterial({ color: colour, emissive: new THREE.Color(colour).multiplyScalar(0.45), roughness: 0.4 });
 
-function nameTag(name) {
+export function nameTag(name) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   const font = '600 44px Outfit, system-ui, sans-serif';
@@ -69,7 +69,9 @@ export function addGeoMap(flat, label, position, ink = '#38bdf8') {
     const v = ring => ring.map(([x, y]) => new THREE.Vector2(x, y));
     const shape = new THREE.Shape(v(rings[0]));
     shape.holes = rings.slice(1).map(r => new THREE.Path(v(r)));
-    const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: THICK, bevelEnabled: false }), glow(colourOf.get(key)));
+    const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: THICK, bevelEnabled: false }),
+      // Muted and not glowing: a large bright area drowns the names on it.
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(colourOf.get(key)).multiplyScalar(0.45), roughness: 0.75 }));
     mesh.castShadow = true;
     table.add(mesh);
     const edge = new THREE.BufferGeometry().setFromPoints(rings[0].map(([x, y]) => new THREE.Vector3(x, y, THICK + 0.01)));

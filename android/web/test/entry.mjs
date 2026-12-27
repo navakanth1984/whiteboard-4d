@@ -21,3 +21,5 @@ export { selectObject, deselectObject } from '../../../v2/src/nav/transform.js';
 export { getCurrentMode, setMode } from '../../../v2/src/ui/modes.js';
 export * as geo from '../../../v2/src/geo/geojson.js';
 export { addGeoJSON } from '../../../v2/src/objects/geo_map.js';
+export { readFormula } from '../../../v2/src/math/formula.js';
+export { addGraph } from '../../../v2/src/objects/graph3d.js';

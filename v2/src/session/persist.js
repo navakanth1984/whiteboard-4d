@@ -7,6 +7,7 @@ import { addIconNode, addSticker } from '../objects/stickers.js';
 import { addImagePanel } from '../objects/media.js';
 import { addMiniBoard } from '../objects/board.js';
 import { addGeoMap } from '../objects/geo_map.js';
+import { addGraph } from '../objects/graph3d.js';
 import { addSplatObject } from '../objects/splat.js';
 import { create3DCodeCard } from '../objects/code_card.js';
 import { createFlipDeck } from '../objects/flip_deck.js';
@@ -57,6 +58,11 @@ const KINDS = {
   geo_map: {
     save: o => o.geo && { geo: o.geo },
     load: (rec, surf) => addGeoMap(rec.geo, rec.label, surf.point, rec.color)
+  },
+  graph: {
+    save: o => o.formula && { formula: o.formula },
+    // A formula that can't be read must not stop the rest of the board from loading.
+    load: (rec, surf) => { try { return addGraph(String(rec.formula), surf.point, rec.color); } catch { return null; } }
   },
   splat: {
     save: o => o.preset && !o.isCustom && { presetId: o.preset.id },

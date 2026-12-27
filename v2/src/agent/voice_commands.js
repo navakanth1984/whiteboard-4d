@@ -9,7 +9,8 @@ import { addSplatObject } from '../objects/splat.js';
 import { addText3D } from '../objects/text.js';
 import { selectObject, deselectObject, selectedObject, setGizmoMode } from '../nav/transform.js';
 import { clearAllObjects, undo, redo, removeObj, objects } from '../core/history.js';
-import { runNavigation } from '../nav/flight.js';
+import { runNavigation, flyTo, inFront } from '../nav/flight.js';
+import { addGraph } from '../objects/graph3d.js';
 import { setPOVMode, resetNavigation, povMode } from '../nav/gamer_nav.js';
 import { startRecording, stopRecording, isRecording } from '../capture/record.js';
 import { showGuide } from '../ui/guide.js';
@@ -35,6 +36,13 @@ export function initVoiceCommandsSystem() {
 
 // Typed commands take the same path as spoken ones.
 function setupCommandBox() {
+  document.getElementById('btn-graph')?.addEventListener('click', () => {
+    document.getElementById('utils-drawer')?.classList.remove('show');
+    if (!document.getElementById('command-box').classList.contains('show')) document.getElementById('btn-command').click();
+    const input = document.getElementById('command-input');
+    input.value = 'graph z = ';
+    input.focus();
+  });
   const box = document.getElementById('command-box');
   const input = document.getElementById('command-input');
   const toggle = document.getElementById('btn-command');
@@ -161,14 +169,29 @@ function updateVoiceButtonUI(active, errorMsg) {
   }
 }
 
+// "graph z = sin(x) * cos(y)", "plot x squared"
+function runGraph(raw) {
+  const [, formula] = raw.match(/^\s*(?:please )?(?:graph|plot)\b(?: (?:of|the))*(.*)$/is) || [];
+  if (formula === undefined) return null;
+  try {
+    const { position, facing } = inFront(9);
+    const o = addGraph(formula, position);
+    o.root.rotation.y = facing;
+    flyTo(o);
+    return `Plotted ${o.formula}`;
+  } catch (err) {
+    return err.message;
+  }
+}
+
 export function parseAndExecuteVoiceCommand(raw) {
   const text = raw.toLowerCase().trim();
-  let actionTaken = runNavigation(raw);
+  let actionTaken = runGraph(raw) || runNavigation(raw);
   const { camera } = getSceneState();
 
   // 1. CARDS: "create card [name]" / "add card [name]"
   if (actionTaken) {
-    // Moved: nothing more to do.
+    // Plotted or moved: nothing more to do.
   } else if (text.includes('card')) {
     let presetKey = 'gateway';
     if (text.includes('vector') || text.includes('database')) presetKey = 'vector';
