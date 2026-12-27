@@ -389,5 +389,5 @@ A Kotlin WebView shell in `android/` runs the `v2` web app. Every Gradle build b
 ### Known Gaps
 - Not tested: a real phone, tablet, landscape, camera, video, 3D scans, a spoken Voice command, opening a saved file from start to finish, the release-signed build on a device, or the desktop website after the save changes.
 - First launch took 5 to 25 seconds on the emulator (slowest just after it started). Not timed on a phone.
-- `PRIVACY_POLICY.md` still has placeholders, isn't published, and isn't linked in the app.
+- `PRIVACY_POLICY.md` is filled in but not published as a web page or linked in the app.
 - Store graphics don't exist yet.

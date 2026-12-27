@@ -1,8 +1,8 @@
 # Privacy Policy for BLEUUBOARD 4D
 
-**Effective date:** [DATE PUBLISHED]
-**Developer:** [DEVELOPER NAME AS SHOWN ON GOOGLE PLAY]
-**Privacy contact:** [CONTACT EMAIL]
+**Effective date:** 27 December 2026
+**Developer:** Dumpa Navakanth Reddy
+**Privacy contact:** navkanthr@gmail.com
 **App:** BLEUUBOARD 4D for Android (`com.bleuboard.whiteboard4d`)
 
 ## In short
@@ -62,4 +62,4 @@ The app is for people aged 13 and over. It is not directed at younger children.
 ## Changes and contact
 We will update this page if the app's use of data changes, and change the date at the top.
 
-Questions or requests: [CONTACT EMAIL]
+Questions or requests: navkanthr@gmail.com
