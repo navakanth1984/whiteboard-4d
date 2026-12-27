@@ -162,6 +162,71 @@ try {
     await start();
     await until('both drawings', async () => await js('window.__historyProbe.objects.length') === before + 1, 30000);
   });
+  const facing = () => js(`(() => { const c = window.__sceneProbe.camera, v = c.position.clone(); c.getWorldDirection(v); return Math.atan2(v.x, -v.z) * 180 / Math.PI + 0; })()`); // + 0: a reply of -0 arrives as undefined
+  const apart = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+  const swipe = async (from, to, y = 300) => {
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from, y }] });
+    for (let i = 1; i <= 8; i++) await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: Math.round(from + (to - from) * i / 8), y }] });
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await wait(1500);
+  };
+  const emptyBoard = view => js(`document.getElementById('guide-skip-btn').click(); document.getElementById('btn-clear').click(); document.querySelector('[data-mode=nav]').click(); document.querySelector('[data-pov=${view}]').click(); document.getElementById('btn-reset').click()`, true);
+  await check('drawing does not turn the view', async () => {
+    for (const view of ['tps', 'fps']) {
+      await emptyBoard(view);
+      await wait(1500);
+      const before = await facing();
+      await draw();
+      must(await types() === 'stroke', 'test setup: nothing was drawn');
+      const turned = apart(await facing(), before);
+      must(turned < 1, `one stroke turned the ${view} view by ${turned.toFixed(0)} degrees`);
+    }
+  });
+  await check('dragging an object moves it and does not turn the view', async () => {
+    await emptyBoard('tps');
+    await wait(1500);
+    await js(`(() => {
+      const cam = window.__sceneProbe.camera, dir = cam.position.clone();
+      cam.getWorldDirection(dir);
+      const board = { id: 1, type: 'mini_board', boardStyle: 'chalkboard', color: '#38bdf8', strokes: [], pos: cam.position.clone().addScaledVector(dir, 9).toArray() };
+      const d = new DataTransfer();
+      d.items.add(new File([JSON.stringify({ v: 2, objects: [board] })], 'board.json'));
+      const input = document.getElementById('import-input');
+      input.files = d.files;
+      input.dispatchEvent(new Event('change'));
+    })()`);
+    await until('the board', async () => await types() === 'mini_board', 8000);
+    const where = () => js(`window.__historyProbe.objects[0].root.position.toArray()`);
+    const [before, from] = [await facing(), await where()];
+    const middle = await js('[innerWidth / 2, innerHeight / 2].map(Math.round)');
+    await swipe(middle[0], middle[0] + 90, middle[1]);
+    const to = await where();
+    must(Math.hypot(...to.map((v, i) => v - from[i])) > 0.5, 'test setup: the object was not dragged');
+    const turned = apart(await facing(), before);
+    must(turned < 1, `dragging turned the view by ${turned.toFixed(0)} degrees`);
+  });
+  await check('swiping turns the view, and the forward arrow goes where you look', async () => {
+    for (const view of ['tps', 'fps']) {
+      await emptyBoard(view);
+      await wait(1500);
+      const start = await facing();
+      await swipe(320, 96);
+      await swipe(320, 96);
+      const look = await facing();
+      must(apart(look, start) > 60, `two swipes turned the ${view} view by only ${apart(look, start).toFixed(0)} degrees`);
+      const at = () => js(`[window.__gamerTelemetry.pos.x, window.__gamerTelemetry.pos.z]`);
+      const [x1, z1] = await at();
+      await js(`document.getElementById('dpad-up').dispatchEvent(new PointerEvent('pointerdown'))`);
+      await wait(700);
+      await js(`document.getElementById('dpad-up').dispatchEvent(new PointerEvent('pointerup'))`);
+      await wait(500);
+      const [x2, z2] = await at();
+      must(Math.hypot(x2 - x1, z2 - z1) > 1, `forward did not move you in the ${view} view`);
+      const off = apart(Math.atan2(x2 - x1, -(z2 - z1)) * 180 / Math.PI, look);
+      must(off < 10, `after turning, forward goes ${off.toFixed(0)} degrees away from where you look (${view})`);
+    }
+    await emptyBoard('tps');
+  });
   await check('cards, boards, nodes and 3D scans can be picked and placed by touch', async () => {
     await js(`document.getElementById('guide-skip-btn').click()`, true);
     const tap = async ([x, y]) => {

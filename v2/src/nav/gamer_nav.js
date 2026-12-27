@@ -5,7 +5,7 @@ import { avatarConfig, avatarRoot, updateAvatar } from './character.js';
 export let isNavActive = true;
 export let keysPressed = {};
 export let playerVelocity = new THREE.Vector3();
-export let playerHeading = 0; // Yaw angle (radians)
+export let playerHeading = 0; // Yaw in radians, clockwise from above; three.js turns the other way, so negate it there
 export let playerPitch = 0.15; // Pitch angle (radians)
 
 export let povMode = 'tps'; // 'fps', 'tps', 'orbit'
@@ -49,7 +49,7 @@ export function handlePointerMove(e) {
 
   if (pointerButton === 1 || e.shiftKey) {
     // Middle Click / Shift+Drag: Pan Avatar & Camera in 3D space
-    const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), playerHeading);
+    const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -playerHeading);
     const up = new THREE.Vector3(0, 1, 0);
     if (avatarRoot) {
       avatarRoot.position.addScaledVector(right, -dx * 0.025);
@@ -89,8 +89,8 @@ export function initGamerNav() {
 
   const canvas = document.getElementById('c');
   if (canvas) {
-    // 1. Pointer Down
-    canvas.addEventListener('pointerdown', handlePointerDown);
+    // 1. Look drag. main.js starts it, only for a touch on empty space in Nav mode,
+    // so drawing or dragging an object does not turn the view.
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointermove', handlePointerMove);
 
@@ -217,8 +217,8 @@ export function updateGamerNav(dt) {
     moveDir.normalize();
 
     // Rotate horizontal & depth motion by player heading
-    const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), playerHeading);
-    const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), playerHeading);
+    const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), -playerHeading);
+    const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -playerHeading);
 
     const worldMove = forward.multiplyScalar(-moveDir.z)
       .add(right.multiplyScalar(moveDir.x))
@@ -244,7 +244,7 @@ export function updateGamerNav(dt) {
       const pitchTilt = (moveDir.y * 0.12);
       avatarRoot.rotation.x = THREE.MathUtils.lerp(avatarRoot.rotation.x, pitchTilt, 0.15);
     } else if (povMode !== 'orbit') {
-      avatarRoot.rotation.y = THREE.MathUtils.lerp(avatarRoot.rotation.y, playerHeading, 0.15);
+      avatarRoot.rotation.y = THREE.MathUtils.lerp(avatarRoot.rotation.y, -playerHeading, 0.15);
       avatarRoot.rotation.z = THREE.MathUtils.lerp(avatarRoot.rotation.z, 0, 0.15);
       avatarRoot.rotation.x = THREE.MathUtils.lerp(avatarRoot.rotation.x, 0, 0.15);
     }
@@ -273,7 +273,7 @@ export function updateGamerNav(dt) {
   } else if (povMode === 'tps' && avatarRoot) {
     // 3rd Person (TPS): Dynamic Over-the-Shoulder follow camera with 3D elevation
     const shoulderOffset = new THREE.Vector3(1.2, 2.0, 4.4);
-    shoulderOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), playerHeading);
+    shoulderOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), -playerHeading);
 
     const targetCamPos = avatarRoot.position.clone().add(shoulderOffset);
     camera.position.lerp(targetCamPos, 0.18);

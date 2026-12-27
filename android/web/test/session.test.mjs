@@ -188,3 +188,37 @@ test('a board brought back with redo can be written on again', () => {
   draw(onBoard);
   assert.equal(b.strokeGroup.children.length, 1);
 });
+
+for (const view of ['fps', 'tps']) {
+  test(`arrows follow where you look, whichever way you have turned (${view})`, () => {
+    const { nav, character, camera, THREE } = app;
+    if (!character.avatarRoot) character.initAvatarSystem();
+    nav.setPOVMode(view);
+    const frames = n => { for (let i = 0; i < n; i++) nav.updateGamerNav(1 / 60); };
+    for (const degrees of [0, 45, 90, 180, -90]) {
+      nav.resetNavigation();
+      window.__currentMode = 'nav';
+      nav.handlePointerDown({ button: 0, clientX: 0, clientY: 0 });
+      nav.handlePointerMove({ clientX: -THREE.MathUtils.degToRad(degrees) / 0.0035, clientY: 0 });
+      nav.handlePointerUp();
+      frames(200);
+      const you = character.avatarRoot.position;
+      const look = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+      if (view === 'tps') {
+        const toYou = you.clone().sub(camera.position).setY(0).normalize();
+        assert.ok(toYou.dot(look) > 0.8, `turned ${degrees}: the camera is not behind you`);
+      }
+      const expected = { KeyW: look, KeyD: new THREE.Vector3(-look.z, 0, look.x) };
+      for (const [key, want] of Object.entries(expected)) {
+        const from = you.clone();
+        nav.keysPressed[key] = true;
+        frames(30);
+        nav.keysPressed[key] = false;
+        frames(200);
+        const went = you.clone().sub(from).setY(0).normalize();
+        const off = THREE.MathUtils.radToDeg(went.angleTo(want));
+        assert.ok(off < 8, `turned ${degrees}: ${key} goes ${off.toFixed(0)} degrees off`);
+      }
+    }
+  });
+}

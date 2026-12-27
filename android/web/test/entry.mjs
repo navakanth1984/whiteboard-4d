@@ -11,3 +11,6 @@ export { register } from '../../../v2/src/core/history.js';
 export { create3DCodeCard } from '../../../v2/src/objects/code_card.js';
 export { createFlipDeck } from '../../../v2/src/objects/flip_deck.js';
 export * as physics from '../../../v2/src/physics/rapier_engine.js';
+export { camera } from '../../../v2/src/core/scene.js';
+export * as nav from '../../../v2/src/nav/gamer_nav.js';
+export * as character from '../../../v2/src/nav/character.js';
