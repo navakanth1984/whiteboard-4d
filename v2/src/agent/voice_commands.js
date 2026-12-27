@@ -9,6 +9,7 @@ import { addSplatObject } from '../objects/splat.js';
 import { addText3D } from '../objects/text.js';
 import { selectObject, deselectObject, selectedObject, setGizmoMode } from '../nav/transform.js';
 import { clearAllObjects, undo, redo, removeObj, objects } from '../core/history.js';
+import { runNavigation } from '../nav/flight.js';
 import { setPOVMode, resetNavigation, povMode } from '../nav/gamer_nav.js';
 import { startRecording, stopRecording, isRecording } from '../capture/record.js';
 import { showGuide } from '../ui/guide.js';
@@ -29,6 +30,29 @@ export function initVoiceCommandsSystem() {
   });
 
   setupSpeechRecognition();
+  setupCommandBox();
+}
+
+// Typed commands take the same path as spoken ones.
+function setupCommandBox() {
+  const box = document.getElementById('command-box');
+  const input = document.getElementById('command-input');
+  const toggle = document.getElementById('btn-command');
+  if (!box || !input || !toggle) return;
+  toggle.addEventListener('click', () => {
+    const open = box.classList.toggle('show');
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) input.focus();
+    else input.blur();
+  });
+  box.addEventListener('submit', e => {
+    e.preventDefault();
+    const words = input.value.trim();
+    if (!words) return;
+    parseAndExecuteVoiceCommand(words);
+    input.value = '';
+    input.blur(); // puts the phone keyboard away, so you can see where you go
+  });
 }
 
 function setupSpeechRecognition() {
@@ -90,7 +114,7 @@ export function startVoiceRecognition() {
     recognition.start();
     isListening = true;
     updateVoiceButtonUI(true);
-    showVoiceHUD('Listening...', 'Say "create card", "move left", "orbit view", etc.');
+    showVoiceHUD('Listening...', 'Say "go up and forward", "turn left", "create card", etc.');
   } catch (err) {
     if (err.name === 'InvalidStateError') {
       isListening = true;
@@ -139,11 +163,13 @@ function updateVoiceButtonUI(active, errorMsg) {
 
 export function parseAndExecuteVoiceCommand(raw) {
   const text = raw.toLowerCase().trim();
-  let actionTaken = null;
+  let actionTaken = runNavigation(raw);
   const { camera } = getSceneState();
 
   // 1. CARDS: "create card [name]" / "add card [name]"
-  if (text.includes('card')) {
+  if (actionTaken) {
+    // Moved: nothing more to do.
+  } else if (text.includes('card')) {
     let presetKey = 'gateway';
     if (text.includes('vector') || text.includes('database')) presetKey = 'vector';
     else if (text.includes('agent') || text.includes('llm')) presetKey = 'agent';
@@ -220,7 +246,7 @@ export function parseAndExecuteVoiceCommand(raw) {
       syncBodyTransform(selectedObject.id, selectedObject.root.position, selectedObject.root.quaternion);
       actionTaken = `Moved Object ${text.includes('left') ? 'Left' : text.includes('right') ? 'Right' : text.includes('up') ? 'Up' : text.includes('down') ? 'Down' : 'in 3D'}`;
     } else {
-      actionTaken = 'Select an object first to move';
+      actionTaken = 'Select an object to move it, or say "go" to move yourself';
     }
   }
 
@@ -292,7 +318,7 @@ export function parseAndExecuteVoiceCommand(raw) {
   }
 
   // 13. MODE SWITCHING
-  else if (text.includes('draw') || text.includes('ink') || text.includes('pen')) {
+  else if (/\b(draw\w*|ink|pen)\b/.test(text)) {
     setMode('draw');
     actionTaken = 'Draw Mode Active';
   } else if (text.includes('navigation') || text.includes('nav mode') || text.includes('select mode')) {
@@ -339,6 +365,9 @@ function getSpawnPosition() {
   return new THREE.Vector3(0, 2.5, -4);
 }
 
+// Names can come from a session file someone else made, so they are never treated as HTML.
+const plain = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+
 export function showVoiceHUD(transcript, actionFeedback) {
   let hud = document.getElementById('voice-hud');
   if (!hud) {
@@ -350,9 +379,9 @@ export function showVoiceHUD(transcript, actionFeedback) {
   hud.innerHTML = `
     <div class="vh-header">
       <span class="vh-mic-icon">🎙️</span>
-      <span class="vh-heard">"${transcript}"</span>
+      <span class="vh-heard">"${plain(transcript)}"</span>
     </div>
-    <div class="vh-action">${actionFeedback}</div>
+    <div class="vh-action">${plain(actionFeedback)}</div>
   `;
 
   hud.classList.add('show');

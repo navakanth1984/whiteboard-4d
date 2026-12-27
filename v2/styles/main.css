@@ -1626,3 +1626,21 @@ canvas#pip-canvas {
   #hud { left: 12px; bottom: 294px; transform: none; }
   #object-action-dock { bottom: 332px; }
 }
+
+/* ════════ TYPED COMMANDS ════════ */
+#command-box {
+  position: fixed; top: 118px; left: 50%; transform: translateX(-50%); z-index: 390;
+  display: none; gap: 6px; width: min(440px, calc(100vw - 24px)); box-sizing: border-box; padding: 6px;
+  background: rgba(2, 6, 23, 0.94); border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 16px;
+}
+#command-box.show { display: flex; }
+#command-input {
+  flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 0; border-radius: 11px;
+  background: rgba(255, 255, 255, 0.07); color: #f8fafc; font: 500 16px 'Outfit', sans-serif;
+}
+#command-input::placeholder { color: #94a3b8; }
+#command-box button {
+  min-width: 56px; height: 44px; border: 0; border-radius: 11px; cursor: pointer;
+  background: #38bdf8; color: #020617; font: 700 15px 'Outfit', sans-serif;
+}
+#command-input:focus-visible, #command-box button:focus-visible { outline: 2px solid #f8fafc; outline-offset: 1px; }

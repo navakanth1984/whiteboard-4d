@@ -227,6 +227,31 @@ try {
     }
     await emptyBoard('tps');
   });
+  await check('the command box takes typing and moves you', async () => {
+    await emptyBoard('tps');
+    await wait(1200);
+    const at = () => js(`Object.values(window.__gamerTelemetry.pos).slice(0, 3)`);
+    const [x, y, z] = await at();
+    const spot = await js(`(() => {
+      const b = document.getElementById('btn-command'), r = b.getBoundingClientRect(), p = [r.x + r.width / 2, r.y + r.height / 2];
+      return b.contains(document.elementFromPoint(...p)) ? p.map(Math.round) : null;
+    })()`);
+    must(spot, 'the command button is covered or off screen');
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: spot[0], y: spot[1] }] });
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await until('the box to take typing', () => js(`document.activeElement.id === 'command-input'`), 5000);
+    // Not through the on-screen keyboard: the first time it opens in a new install, Google's
+    // keyboard may cover the app with its own stylus lesson. This enters text the way it does.
+    await send('Input.insertText', { text: 'go up and forward 8' });
+    must(await js(`document.getElementById('command-input').value`) === 'go up and forward 8', 'the box did not take the words');
+    for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(type === 'keyDown' && { text: '\r' }) });
+    await until('the move to finish', async () => { const [, y2] = await at(); await wait(500); return y2 > y + 1 && (await at())[1] === y2; }, 10000);
+    const [x2, y2, z2] = await at();
+    const half = 8 / Math.SQRT2;
+    must(Math.abs(y2 - y - half) < 0.1 && Math.abs(z - z2 - half) < 0.1 && Math.abs(x2 - x) < 0.1, `moved by ${[x2 - x, y2 - y, z2 - z].map(n => n.toFixed(1))}`);
+    await js(`document.getElementById('btn-command').click()`, true);
+    await emptyBoard('tps');
+  });
   await check('cards, boards, nodes and 3D scans can be picked and placed by touch', async () => {
     await js(`document.getElementById('guide-skip-btn').click()`, true);
     const tap = async ([x, y]) => {

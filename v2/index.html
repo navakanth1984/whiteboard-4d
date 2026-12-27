@@ -135,7 +135,14 @@
   <button class="pov-btn active" data-pov="tps" title="3rd Person Follow (TPS)"><span class="material-symbols-outlined">accessibility_new</span><span>TPS</span></button>
   <button class="pov-btn" data-pov="orbit" title="Studio Orbit Mode"><span class="material-symbols-outlined">orbit</span><span>Orbit</span></button>
   <button class="pov-btn active" id="btn-toggle-dpad" title="Toggle 3D Flight D-Pad Controller"><span class="material-symbols-outlined">gamepad</span></button>
+  <button class="pov-btn" id="btn-command" title="Type a command, such as: go up and forward" aria-label="Type a command" aria-expanded="false" aria-controls="command-box"><span class="material-symbols-outlined">keyboard</span></button>
 </div>
+
+<!-- Typed commands: the same words work by voice -->
+<form id="command-box" autocomplete="off">
+  <input type="text" id="command-input" placeholder="go up and forward" aria-label="Command" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="200">
+  <button type="submit">Go</button>
+</form>
 
 <!-- ════════ 4D TEMPORAL TIME-TRAVEL SCRUBBER ════════ -->
 <div id="timeline-4d" style="display:none;position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:9000;background:rgba(2,6,23,0.85);backdrop-filter:blur(16px);border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:8px 16px;align-items:center;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,0.6);color:#fff;width:min(90vw,640px);">
@@ -438,6 +445,7 @@
       <ul class="glist">
         <li><b>3 Camera POVs</b> — Switch between <b>FPS</b> (1st person), <b>TPS</b> (3rd person character), and <b>Orbit</b> (studio view).</li>
         <li><b>Gamer Flight Locomotion</b> — Fly freely with <b>WASD</b>, ascend with <b>Space</b>, descend with <b>C</b>, or use the 3D Flight D-Pad.</li>
+        <li><b>Move with Words</b> — Tap the keyboard button beside the views, or <b>VOICE</b>, then try <i>go up and forward</i>, <i>turn left</i>, <i>keep going forward</i>, <i>stop</i> or <i>go to</i> an object's name.</li>
         <li><b>1-Click Camera Recovery</b> — Click <b>UTILITIES → Reset Camera View</b> to instantly recover your perspective and center your avatar in any POV mode.</li>
         <li><b>Quick Tool Toggle</b> — Click any active tool icon a second time to automatically deselect it and return to <b>NAV</b> mode.</li>
         <li><b>Isometric Holomap Radar</b> — 1-click teleportation to any spatial sector across 100m world coordinates.</li>

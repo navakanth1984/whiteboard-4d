@@ -25,6 +25,8 @@ before(async () => {
     entryPoints: [path.join(here, '../../../v2/src/agent/voice_commands.js')], outfile, bundle: true, format: 'esm', logLevel: 'error',
     plugins: [{ name: 'only-voice', setup(b) {
       b.onResolve({ filter: /.*/ }, a => a.kind === 'entry-point' ? null : { path: a.path, namespace: 'stub' });
+      b.onLoad({ filter: /flight\.js$/, namespace: 'stub' }, () => ({ contents: 'exports.runNavigation = words => (globalThis.spoken = words, "moving")' }));
+      b.onLoad({ filter: /scene\.js$/, namespace: 'stub' }, () => ({ contents: 'exports.getSceneState = () => ({})' }));
       b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'module.exports = {}' }));
     } }]
   });
@@ -61,4 +63,11 @@ test('tapping again turns it off', () => {
   assert.equal(label(), 'VOICE');
   assert.equal(voice.isVoiceActive(), false);
   assert.equal(starts, 1);
+});
+
+test('spoken words reach the navigation commands', () => {
+  voice.toggleVoiceRecognition();
+  mic.onresult({ results: [[{ transcript: ' go up and forward ' }]] });
+  assert.equal(globalThis.spoken, 'go up and forward');
+  assert.match(page['voice-hud'].innerHTML, /moving/);
 });

@@ -14,3 +14,8 @@ export * as physics from '../../../v2/src/physics/rapier_engine.js';
 export { camera } from '../../../v2/src/core/scene.js';
 export * as nav from '../../../v2/src/nav/gamer_nav.js';
 export * as character from '../../../v2/src/nav/character.js';
+export { parseNav, findNamed } from '../../../v2/src/nav/nav_commands.js';
+export * as flight from '../../../v2/src/nav/flight.js';
+export { parseAndExecuteVoiceCommand } from '../../../v2/src/agent/voice_commands.js';
+export { selectObject, deselectObject } from '../../../v2/src/nav/transform.js';
+export { getCurrentMode, setMode } from '../../../v2/src/ui/modes.js';

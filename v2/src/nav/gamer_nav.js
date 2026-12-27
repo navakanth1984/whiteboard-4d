@@ -302,6 +302,35 @@ export function updateGamerNav(dt) {
   };
 }
 
+// Where you are and which way you look, the same way in every view. `eye` is how far your
+// eyes are above `position`: the avatar stands on it, the orbit camera is it.
+export function getPose() {
+  const { camera } = getSceneState();
+  if (povMode !== 'orbit' && avatarRoot) {
+    return { position: avatarRoot.position.clone(), heading: playerHeading, pitch: playerPitch, eye: 2.1 };
+  }
+  const d = camera.getWorldDirection(new THREE.Vector3());
+  return { position: camera.position.clone(), heading: Math.atan2(d.x, -d.z), pitch: Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)), eye: 0 };
+}
+
+export function setPose({ position, heading, pitch }) {
+  const { camera, controls } = getSceneState();
+  if (povMode !== 'orbit' && avatarRoot) {
+    avatarRoot.position.copy(position);
+    playerHeading = heading;
+    playerPitch = pitch;
+    return;
+  }
+  const reach = camera.position.distanceTo(controls.target);
+  camera.position.copy(position);
+  controls.target.set(
+    position.x + Math.sin(heading) * Math.cos(pitch) * reach,
+    position.y + Math.sin(pitch) * reach,
+    position.z - Math.cos(heading) * Math.cos(pitch) * reach
+  );
+  camera.lookAt(controls.target);
+}
+
 export function setPointerLocked(val) {
   // Optional pointer lock hook
 }

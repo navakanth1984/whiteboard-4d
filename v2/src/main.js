@@ -133,6 +133,7 @@ import {
   isDirectDragging
 } from './nav/transform.js';
 
+import { initFlight, updateFlight } from './nav/flight.js';
 import { initAvatarPickerUI } from './ui/avatar_picker.js';
 import { initHUDSystem, updateHUD } from './ui/hud.js';
 import { initGuideSystem, showGuide } from './ui/guide.js';
@@ -188,6 +189,7 @@ initAuraSystem();
 initHUDSystem();
 initAvatarSystem();
 initGamerNav();
+initFlight();
 initTransformSystem();
 initAvatarPickerUI();
 initGuideSystem();
@@ -628,6 +630,7 @@ function animate() {
   }
 
   if (controls && povMode === 'orbit') controls.update();
+  updateFlight(dt);
   updateGamerNav(dt);
   updateHUD(currentMode);
   updateDust(dt);

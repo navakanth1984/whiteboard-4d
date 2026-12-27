@@ -1,42 +1,10 @@
 // Saving and reloading a board must bring back what the user made, where they put it.
 import { test, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build } from 'esbuild';
+import { loadApp } from './load-app.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 let app;
-
-const ctx2d = new Proxy({}, {
-  get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 10 })
-    : /Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {},
-  set: (t, k, v) => { t[k] = v; return true; }
-});
-const element = () => ({
-  style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} },
-  getContext: () => ctx2d, addEventListener() {}, appendChild() {}, setAttribute() {}
-});
-
-before(async () => {
-  globalThis.window = globalThis;
-  Object.assign(globalThis, { innerWidth: 400, innerHeight: 800 });
-  globalThis.document = { getElementById: () => null, createElement: element, createElementNS: element,
-    querySelectorAll: () => [], body: element(), addEventListener() {} };
-  const outfile = path.join(here, '../node_modules/.cache/session-test.mjs');
-  await build({
-    entryPoints: [path.join(here, 'entry.mjs')], outfile, bundle: true, format: 'esm', platform: 'browser',
-    nodePaths: [path.join(here, '../node_modules')], logLevel: 'error',
-    plugins: [{ name: 'stub-scene', setup(b) {
-      b.onResolve({ filter: /core\/scene\.js$|^\.\/scene\.js$/ }, () => ({ path: path.join(here, 'scene-stub.mjs') }));
-      b.onResolve({ filter: /^@sparkjsdev\/spark$/ }, () => ({ path: 'spark', namespace: 'stub' }));
-      b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
-        contents: 'import {Group} from "three";export class SplatMesh extends Group{};export class SparkRenderer extends Group{}',
-        resolveDir: here }));
-    } }]
-  });
-  app = await import(pathToFileURL(outfile));
-});
+before(async () => { app = await loadApp('session-test'); });
 beforeEach(() => app.clearAllObjects());
 
 const V = (x, y, z) => new app.THREE.Vector3(x, y, z);
