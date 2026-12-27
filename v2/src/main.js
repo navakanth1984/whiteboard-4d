@@ -82,8 +82,10 @@ import {
 import {
   serializeSession,
   loadSessionData,
+  countUnsaved,
   saveSessionToDownload
 } from './session/persist.js';
+import { initAutosave } from './session/autosave.js';
 
 import {
   startRecording,
@@ -244,6 +246,8 @@ function setupUIUtilities() {
   const btnExport = document.getElementById('btn-export');
   if (btnExport) {
     btnExport.addEventListener('click', () => {
+      const skipped = countUnsaved();
+      if (skipped) alert(`${skipped} item(s), such as video or audio, can't be stored in a session file and will be left out.`);
       saveSessionToDownload('bleuboard-session');
       playHapticSynth('snap');
       if (utilsDrawer) utilsDrawer.classList.remove('show');
@@ -262,7 +266,7 @@ function setupUIUtilities() {
         reader.onload = ev => {
           try {
             const data = JSON.parse(ev.target.result);
-            loadSessionData(data);
+            loadSessionData(data).catch(() => alert('Some items in this session file could not be loaded.'));
             playHapticSynth('snap');
             if (utilsDrawer) utilsDrawer.classList.remove('show');
           } catch (err) {
@@ -664,3 +668,4 @@ function animate() {
 }
 
 animate();
+initAutosave();

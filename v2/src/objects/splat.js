@@ -84,6 +84,7 @@ export function addSplatObject(options = {}) {
   o.splatMesh = splatMesh;
   o.collider = collider;
   o.preset = preset;
+  o.isCustom = !!options.url;
   placeTargets.push(collider);
 
   return o;

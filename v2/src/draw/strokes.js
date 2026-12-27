@@ -115,6 +115,44 @@ export function updateLive() {
   }
 }
 
+// Builds the 3D tube for a stroke. Used for new strokes and for reloaded ones.
+function buildStrokeMesh(points, brush, color) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const seg = Math.min(300, Math.max(16, points.length * 4));
+  const b = BRUSHES[brush] || BRUSHES.pen;
+  const geo = new THREE.TubeGeometry(curve, seg, b.radius, b.radSeg || 6, false);
+  const col = new THREE.Color(color);
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: col,
+    emissive: col.clone().multiplyScalar(b.emissive),
+    roughness: b.roughness,
+    opacity: b.opacity,
+    transparent: b.transparent,
+    depthWrite: !b.transparent,
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = mesh.receiveShadow = true;
+  // Kept so a saved session can rebuild the stroke.
+  mesh.userData.stroke = {
+    points: points.map(p => p.toArray().map(n => +n.toFixed(3))),
+    brush,
+    color
+  };
+  return mesh;
+}
+
+export function meshFromStrokeData({ points, brush, color }) {
+  return buildStrokeMesh(points.map(p => new THREE.Vector3().fromArray(p)), brush, color);
+}
+
+export function registerStroke(mesh, color) {
+  const root = new THREE.Group();
+  root.add(mesh);
+  return register({ root, label: '3D Ink Stroke', type: 'stroke', inkColor: color });
+}
+
 export function endStroke(onComplete) {
   drawing = false;
   if (drawPts.length < 2) {
@@ -136,23 +174,7 @@ export function endStroke(onComplete) {
   if (smoothedPts.length === 2) {
     smoothedPts.splice(1, 0, smoothedPts[0].clone().lerp(smoothedPts[1], 0.5));
   }
-  const curve = new THREE.CatmullRomCurve3(smoothedPts);
-  const seg = Math.min(300, Math.max(16, smoothedPts.length * 4));
-  const b = BRUSHES[brushStyle] || BRUSHES.pen;
-  const geo = new THREE.TubeGeometry(curve, seg, b.radius, b.radSeg || 6, false);
-  const col = new THREE.Color(inkColor);
-
-  const mat = new THREE.MeshStandardMaterial({
-    color: col,
-    emissive: col.clone().multiplyScalar(b.emissive),
-    roughness: b.roughness,
-    opacity: b.opacity,
-    transparent: b.transparent,
-    depthWrite: !b.transparent,
-  });
-
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = mesh.receiveShadow = true;
+  const mesh = buildStrokeMesh(smoothedPts, brushStyle, inkColor);
 
   let registeredObj = null;
 
@@ -163,9 +185,7 @@ export function endStroke(onComplete) {
     registeredObj = { root: mesh, label: 'Board Stroke', type: 'board_stroke' };
   } else {
     // Standard spatial canvas stroke
-    const root = new THREE.Group();
-    root.add(mesh);
-    registeredObj = register({ root, label: '3D Ink Stroke', type: 'stroke', inkColor });
+    registeredObj = registerStroke(mesh, inkColor);
   }
 
   // Compute screen coords & centroid for Writing Assistance AI Popup

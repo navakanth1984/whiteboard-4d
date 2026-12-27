@@ -3,14 +3,101 @@ import { objects, links, register, removeObj } from '../core/history.js';
 import { addBlock, addShape, SHAPES } from '../objects/shapes.js';
 import { addText3D, addCursiveText3D, addTextRing } from '../objects/text.js';
 import { addSpatialCard, CARD_PRESETS } from '../objects/models.js';
-import { addIconNode, ICON_CATEGORIES } from '../objects/stickers.js';
+import { addIconNode, addSticker } from '../objects/stickers.js';
 import { addImagePanel } from '../objects/media.js';
+import { addMiniBoard } from '../objects/board.js';
+import { addSplatObject } from '../objects/splat.js';
+import { create3DCodeCard } from '../objects/code_card.js';
+import { createFlipDeck } from '../objects/flip_deck.js';
+import { meshFromStrokeData, registerStroke } from '../draw/strokes.js';
 import { createLink } from '../graph/links.js';
+
+const strokeMeshOf = o => o.root.children.find(c => c.userData.stroke);
+
+// Per type: `save` returns what is needed to rebuild the object (or null if that is
+// impossible), `load` rebuilds it. Types not listed here cannot be saved yet.
+const KINDS = {
+  card: {
+    save: o => o.preset && { presetId: o.preset.id },
+    load: (rec, surf) => addSpatialCard(rec.presetId, surf, rec.color)
+  },
+  icon: {
+    save: o => o.iconItem && { iconItem: o.iconItem },
+    load: (rec, surf) => addIconNode(rec.iconItem, surf, rec.color)
+  },
+  text: {
+    save: o => o.label && {},
+    load: (rec, surf) => addText3D(rec.label, surf.point, rec.color)
+  },
+  'text-cursive': {
+    save: o => o.label && {},
+    load: (rec, surf) => addCursiveText3D(rec.label, surf.point, rec.color)
+  },
+  'text-ring': {
+    save: o => o.label && {},
+    load: (rec, surf) => addTextRing(rec.label, surf.point, rec.color)
+  },
+  shape: {
+    save: o => SHAPES[o.label] && {},
+    load: (rec, surf) => addShape(rec.label, surf, rec.color)
+  },
+  block: {
+    save: () => ({}),
+    load: (rec, { point }) => addBlock(point.x, point.y, point.z, rec.color)
+  },
+  sticker: {
+    save: o => o.label && {},
+    load: (rec, surf) => addSticker(rec.label, surf, rec.color)
+  },
+  image: {
+    save: o => o.savedSrc && { src: o.savedSrc },
+    load: (rec, surf) => new Promise(done => addImagePanel(rec.src, surf.point, rec.color, done))
+  },
+  splat: {
+    save: o => o.preset && !o.isCustom && { presetId: o.preset.id },
+    load: (rec, surf) => addSplatObject({ presetKey: rec.presetId, surf, ink: rec.color })
+  },
+  code_card: {
+    save: o => o.cardState && { code: o.cardState.code, title: o.cardState.title, language: o.cardState.language },
+    load: (rec, surf) => create3DCodeCard(rec.code, surf.point, rec)
+  },
+  flipdeck: {
+    save: o => o.pages && { pages: o.pages },
+    load: (rec, surf) => createFlipDeck(rec.pages, surf.point)
+  },
+  stroke: {
+    save: o => strokeMeshOf(o) && { stroke: strokeMeshOf(o).userData.stroke },
+    load: rec => registerStroke(meshFromStrokeData(rec.stroke), rec.stroke.color)
+  },
+  mini_board: {
+    save: o => o.strokeGroup && {
+      boardStyle: o.boardStyle,
+      strokes: o.strokeGroup.children.map(m => ({ ...m.userData.stroke, offset: m.position.toArray() }))
+    },
+    load: (rec, surf) => {
+      const board = addMiniBoard({ styleKey: rec.boardStyle, position: surf.point, colorHex: rec.color });
+      rec.strokes.forEach(s => {
+        const mesh = meshFromStrokeData(s);
+        mesh.position.fromArray(s.offset);
+        board.strokeGroup.add(mesh);
+      });
+      return board;
+    }
+  }
+};
+// Sessions saved by older versions used this name.
+KINDS.textring = KINDS['text-ring'];
+
+const savedFields = o => KINDS[o.type]?.save(o) || null;
+
+export function countUnsaved() {
+  return objects.filter(o => !savedFields(o)).length;
+}
 
 export function serializeSession() {
   return {
     v: 2,
-    objects: objects.map(o => ({
+    objects: objects.filter(savedFields).map(o => ({
       id: o.id,
       type: o.type,
       label: o.label,
@@ -18,66 +105,53 @@ export function serializeSession() {
       pos: o.root.position.toArray(),
       rot: o.root.rotation.toArray().slice(0, 3),
       scale: o.userScale || 1,
-      presetId: o.preset?.id,
-      iconItem: o.iconItem,
-      src: o.type === 'image' ? (o._blobUrl || null) : undefined
+      ...savedFields(o)
     })),
     links: links.map(l => ({ a: l.a, b: l.b, ink: '#' + (l.lineCol?.getHexString() || '38bdf8') }))
   };
 }
 
-export function loadSessionData(data) {
-  [...objects].forEach(removeObj);
-  let restored = 0;
+function placeAsSaved(o, rec) {
+  // The add functions each apply their own offset, so put the object back exactly.
+  if (rec.pos) {
+    o.root.position.fromArray(rec.pos);
+    o.basePos.copy(o.root.position);
+  }
+  if (rec.rot) o.root.rotation.fromArray(rec.rot);
+  if (rec.scale && rec.scale !== 1) {
+    o.userScale = rec.scale;
+    o.root.scale.setScalar(rec.scale);
+  }
+}
 
+// Adds the saved objects to the scene. Resolves once pictures have loaded too.
+export async function restoreObjects(data) {
   const idMap = new Map();
 
-  (data.objects || []).forEach(rec => {
-    const pos = new THREE.Vector3().fromArray(rec.pos || [0, 1, 0]);
-    const surf = { point: pos.clone(), normal: new THREE.Vector3(0, 1, 0) };
-    let newObj = null;
+  await Promise.all((data.objects || []).map(async rec => {
+    const point = new THREE.Vector3().fromArray(rec.pos || [0, 1, 0]);
+    const surf = { point, normal: new THREE.Vector3(0, 1, 0) };
+    const made = KINDS[rec.type]?.load({ ...rec, color: rec.color || '#38bdf8' }, surf);
+    const added = made instanceof Promise ? await made : made;
+    if (!added) return;
+    // Code cards and decks return their own record, not the one on the board.
+    const o = objects.find(x => x.root === added.root);
+    placeAsSaved(o, rec);
+    idMap.set(rec.id, o);
+  }));
 
-    if (rec.type === 'card') {
-      newObj = addSpatialCard(rec.presetId || 'api-gateway', surf, rec.color || '#38bdf8');
-    } else if (rec.type === 'icon' && rec.iconItem) {
-      newObj = addIconNode(rec.iconItem, surf, rec.color || '#38bdf8');
-    } else if (rec.type === 'text' && rec.label) {
-      newObj = addText3D(rec.label, pos, rec.color || '#38bdf8');
-    } else if (rec.type === 'text-cursive' && rec.label) {
-      newObj = addCursiveText3D(rec.label, pos, rec.color || '#38bdf8');
-    } else if (rec.type === 'textring' && rec.label) {
-      newObj = addTextRing(rec.label, pos, rec.color || '#38bdf8');
-    } else if (rec.type === 'shape' && SHAPES[rec.label]) {
-      newObj = addShape(rec.label, surf, rec.color || '#38bdf8');
-    } else if (rec.type === 'block') {
-      newObj = addBlock(pos.x, pos.y, pos.z, rec.color || '#38bdf8');
-    } else if (rec.type === 'image' && rec.src) {
-      newObj = addImagePanel(rec.src, pos, rec.color || '#38bdf8');
-    }
-
-    if (newObj) {
-      if (rec.rot) newObj.root.rotation.fromArray(rec.rot);
-      if (rec.scale && rec.scale !== 1) {
-        newObj.userScale = rec.scale;
-        newObj.root.scale.setScalar(rec.scale);
-      }
-      idMap.set(rec.id, newObj);
-      restored++;
+  (data.links || []).forEach(lk => {
+    const objA = idMap.get(lk.a);
+    const objB = idMap.get(lk.b);
+    if (objA && objB) {
+      createLink(objA, objB, lk.ink || '#38bdf8');
     }
   });
+}
 
-  // Restore links
-  setTimeout(() => {
-    (data.links || []).forEach(lk => {
-      const objA = idMap.get(lk.a);
-      const objB = idMap.get(lk.b);
-      if (objA && objB) {
-        createLink(objA, objB, lk.ink || '#38bdf8');
-      }
-    });
-  }, 100);
-
-  return restored;
+export function loadSessionData(data) {
+  [...objects].forEach(removeObj);
+  return restoreObjects(data);
 }
 
 export function saveSessionToDownload(name = 'bleuboard-session') {

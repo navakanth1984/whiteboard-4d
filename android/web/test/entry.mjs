@@ -1,0 +1,12 @@
+export * as THREE from 'three';
+export { scene } from '../../../v2/src/core/scene.js';
+export { objects, clearAllObjects } from '../../../v2/src/core/history.js';
+export * as strokes from '../../../v2/src/draw/strokes.js';
+export * as persist from '../../../v2/src/session/persist.js';
+export { addMiniBoard } from '../../../v2/src/objects/board.js';
+export { addSticker } from '../../../v2/src/objects/stickers.js';
+export { addShape, addBlock } from '../../../v2/src/objects/shapes.js';
+export { addSpatialCard } from '../../../v2/src/objects/models.js';
+export { register } from '../../../v2/src/core/history.js';
+export { create3DCodeCard } from '../../../v2/src/objects/code_card.js';
+export { createFlipDeck } from '../../../v2/src/objects/flip_deck.js';
