@@ -370,7 +370,7 @@ object (Databricks node card) via the actual UI flow, then:
 
 ## Android app
 
-**Status**: Verified on an emulator 2026-12-27, branch `feat/android-play-readiness`, draft PR 9. Not on Google Play.
+**Status**: Verified on an emulator 2026-12-28, branch `feat/android-play-readiness`, draft PR 9. Not on Google Play.
 
 A Kotlin WebView shell in `android/` runs the `v2` web app. Every Gradle build bundles `v2` through `android/web/build-web.mjs`, so `v2` stays the only source and the board starts with no network. Package `com.bleuboard.whiteboard4d`, target API 36, minimum API 26. Build and test steps: `android/play-store/publish_runbook.md`.
 
@@ -382,6 +382,7 @@ A Kotlin WebView shell in `android/` runs the `v2` web app. Every Gradle build b
 - The privacy policy is hosted on GitHub Pages from the `gh-pages` branch, so publishing it never touches the live whiteboard: https://navakanth1984.github.io/whiteboard-4d/privacy.html. It covers the Android app only. `android/play-store/build-policy-page.mjs` makes the page.
 
 ### Verified
+- 2026-12-28 (Object grouping & My Models, `b36dec1`): 100/100 unit tests pass (`npm test --prefix web`, including `group.test.mjs`). 29/30 emulator checks pass (`device.mjs` on `app-debug.apk`), including `parts can be grouped, saved to My Models, and placed again after a restart` (passed standalone and in full suite); `inserts a 3D model with the file picker, and keeps it after a restart` timed out under heavy emulator load.
 - 6 of 6 save tests pass (`npm test --prefix web`); 5 of the first 5 failed on the old code, and 6 deliberate breaks were caught.
 - 4 of 4 Voice button tests pass (same command); 2 failed on the old code.
 - 15 of 15 device checks pass on emulator `medium_phone` (`android/web/test/device.mjs`): offline first launch, no prompts at launch, drawing, layout, restore after a forced close, Save, Load picker, microphone asked only on use, and Voice after a refusal (this check failed on the old build), the policy link opening in the browser, and a loading screen instead of a blank one at launch (this check also failed before the fix).

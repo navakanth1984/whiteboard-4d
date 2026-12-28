@@ -1,5 +1,8 @@
 # Execution Log
 
+## 2026-12-28 (Object grouping, My Models & Antigravity handoff)
+Resumed `feat/android-play-readiness` after Claude Code hit usage limits. Verified 100/100 unit tests (`group.test.mjs` included) and 29/30 emulator checks (`parts can be grouped, saved to My Models, and placed again after a restart` passed both standalone and in the full suite; `inserts a 3D model with the file picker, and keeps it after a restart` timed out under emulator load). Audited diff via `/swarm`, committed grouping (`b36dec1`) and updated `ANTIGRAVITY_HANDOFF.md` (`dc780ab`). Later the same day, in a desktop browser on the local web version: group, save to My Models, ungroup, undo and 3D model import passed, and the board and saved model came back after a reload. The emulator re-check of 3D model import is still open (too little free memory on the PC).
+
 ## 2026-12-27 (Android app)
 Built an offline Android app from `v2` and fixed boards losing drawings, pictures and text rings on reload. Copilot left out of the app. Verified: 6/6 save tests, 12/12 emulator checks, signed bundle 10003. Open: real-phone test, published privacy policy with an in-app link, store graphics, Play upload. Details: [Android app](whiteboard-4d_gbrain.md#android-app).
 
