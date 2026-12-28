@@ -1,4 +1,5 @@
 {
   "name": "bleuuboard",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "trailingSlash": true
 }
