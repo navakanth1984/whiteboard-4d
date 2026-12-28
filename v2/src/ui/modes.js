@@ -10,6 +10,8 @@ import { setBrushStyle, setInkColor } from '../draw/strokes.js';
 import { povMode } from '../nav/gamer_nav.js';
 import { selectObject, deselectObject } from '../nav/transform.js';
 import { hideStrokeActionPopup } from '../draw/assist.js';
+import { isPicking } from '../nav/build_tools.js';
+import { listModels, dropModel } from '../session/my_models.js';
 
 export let currentMode = 'nav';
 if (typeof window !== 'undefined') {
@@ -63,6 +65,56 @@ export function buildShapePalette() {
       grid.querySelectorAll('.pal-item').forEach(x => x.classList.remove('sel'));
       b.classList.add('sel');
     });
+    grid.appendChild(b);
+  });
+}
+
+// Populate My Models: what the user has kept with Save on the object toolbar
+export let curModel = null;
+export async function buildModelPalette() {
+  const tabs = document.getElementById('pal-tabs');
+  const grid = document.getElementById('pal-grid');
+  const title = document.getElementById('pal-title');
+  if (!grid || !title || !tabs) return;
+
+  tabs.style.display = 'none';
+  title.textContent = 'My Models';
+  grid.innerHTML = '';
+  const kept = await listModels().catch(e => { console.error('Could not read My Models:', e); return []; });
+  if (currentMode !== 'mine') return; // another tool was picked meanwhile
+  curModel = kept.find(m => m.id === curModel?.id) || kept.at(-1) || null;
+  grid.innerHTML = '';
+  if (!kept.length) {
+    const note = document.createElement('p');
+    note.className = 'pal-note';
+    note.textContent = 'Nothing here yet. In NAV mode, tap an object, then Save.';
+    grid.appendChild(note);
+  }
+  kept.forEach(m => {
+    const b = document.createElement('div');
+    b.className = 'pal-item pal-model' + (m === curModel ? ' sel' : '');
+    const picture = document.createElement(m.picture ? 'img' : 'span');
+    if (m.picture) { picture.src = m.picture; picture.alt = ''; } else { picture.className = 'material-symbols-outlined'; picture.textContent = 'deployed_code'; }
+    const name = document.createElement('span');
+    name.className = 'pal-lbl';
+    name.textContent = m.name;
+    const drop = document.createElement('button');
+    drop.className = 'pal-drop';
+    drop.textContent = '✕';
+    drop.setAttribute('aria-label', `Delete ${m.name}`);
+    b.addEventListener('click', () => {
+      curModel = m;
+      grid.querySelectorAll('.pal-item').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+    });
+    drop.addEventListener('click', async e => {
+      e.stopPropagation();
+      // There is no undo for this, so it takes a second tap.
+      if (!drop.classList.contains('sure')) { drop.classList.add('sure'); drop.textContent = 'Delete?'; return; }
+      await dropModel(m.id);
+      buildModelPalette();
+    });
+    b.append(picture, name, drop);
     grid.appendChild(b);
   });
 }
@@ -221,6 +273,7 @@ export function setMode(mode) {
   currentMode = mode;
   // Its buttons sit over the drawing, so the next tool's first tap would press them.
   hideStrokeActionPopup();
+  if (mode !== 'nav' && isPicking()) deselectObject();
   if (typeof window !== 'undefined') {
     window.__currentMode = mode;
   }
@@ -233,12 +286,13 @@ export function setMode(mode) {
   }
   const pal = document.getElementById('palette');
   if (pal) {
-    const isPaletteMode = (mode === 'card' || mode === 'icon' || mode === 'board' || mode === 'shape' || mode === 'sticker' || mode === 'splat');
+    const isPaletteMode = (mode === 'card' || mode === 'icon' || mode === 'board' || mode === 'shape' || mode === 'mine' || mode === 'sticker' || mode === 'splat');
     pal.classList.toggle('show', isPaletteMode);
     if (mode === 'card') buildCardPalette();
     else if (mode === 'icon') buildIconPalette();
     else if (mode === 'board') buildBoardPalette();
     else if (mode === 'shape') buildShapePalette();
+    else if (mode === 'mine') buildModelPalette();
     else if (mode === 'sticker') buildStickerPalette();
     else if (mode === 'splat') buildSplatPalette();
   }

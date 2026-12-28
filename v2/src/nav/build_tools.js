@@ -1,10 +1,12 @@
-// v2/src/nav/build_tools.js — Duplicate, Recolour, Mirror and Snap for the selected object.
+// v2/src/nav/build_tools.js — Building with the selected object: copy, colour, mirror, snap, group, save.
 import * as THREE from 'three';
 import { getSceneState } from '../core/scene.js';
 import { placeOf, record, recordMove } from '../core/history.js';
 import { copyObject, canCopy } from '../session/persist.js';
 import { playHapticSynth } from '../audio/haptics.js';
-import { selectedObject, selectObject, settle, snapOn, setSnap } from './transform.js';
+import { selectedObject, selectObject, settle, snapOn, setSnap, transformControl } from './transform.js';
+import { groupObjects, ungroup } from '../objects/group.js';
+import { keepModel } from '../session/my_models.js';
 
 export { setSnap };
 
@@ -76,11 +78,83 @@ export function mirror(o) {
   recordMove(o, from, settle);
 }
 
+// ── Group: tap the parts, then Done ──
+// Not boards, videos and cards: you write on them, play them, or they turn to face you.
+const PARTS = ['shape', 'block', 'stroke', 'text', 'text-cursive', 'text-ring', 'sticker', 'image', 'model', 'group'];
+export const canGroup = o => PARTS.includes(o.type) && canCopy(o);
+
+let picking = null; // object -> the frame drawn round it, while parts are being picked
+export const isPicking = () => !!picking;
+
+function removeFrame(frame) {
+  getSceneState().scene.remove(frame);
+  frame.geometry.dispose();
+  frame.material.dispose();
+}
+
+export function togglePart(o) {
+  if (!canGroup(o)) return;
+  const frame = picking.get(o);
+  if (frame) {
+    removeFrame(frame);
+    picking.delete(o);
+  } else {
+    const box = new THREE.BoxHelper(o.root, 0xfbbf24);
+    getSceneState().scene.add(box);
+    picking.set(o, box);
+  }
+  updateBuildButtons(selectedObject);
+}
+
+function startPicking(o) {
+  picking = new Map();
+  transformControl?.detach(); // its arrows would catch the taps
+  togglePart(o);
+}
+
+export function stopPicking() {
+  const picked = picking || new Map();
+  picking = null;
+  picked.forEach(removeFrame);
+  return [...picked.keys()];
+}
+
+function group(o) {
+  if (!picking) {
+    if (o.type === 'group') selectObject(ungroup(o)[0]);
+    else startPicking(o);
+    return;
+  }
+  const parts = stopPicking();
+  selectObject(parts.length > 1 ? groupObjects(parts) : o);
+}
+
+async function keep(o) {
+  let said;
+  try { said = `Saved as ${(await keepModel(o)).name}`; } catch (e) { console.error('Could not save the model:', e); said = 'Could not save it'; }
+  const label = button('obj-dock-label');
+  if (label && selectedObject === o) label.textContent = said;
+}
+
 const button = id => document.getElementById(id);
 
 /** Greys out the tools that can't do anything to this object. */
 export function updateBuildButtons(o) {
   const set = (id, on) => { const b = button(id); if (b) b.disabled = !on; };
+  if (!o) stopPicking(); // the toolbar was closed, or a part has gone
+  const name = button('btn-obj-group')?.lastElementChild;
+  if (name) name.textContent = picking ? 'Done' : o?.type === 'group' ? 'Ungroup' : 'Group';
+  button('btn-obj-group')?.classList.toggle('active', !!picking);
+  if (picking) {
+    ['btn-gizmo-move', 'btn-gizmo-rotate', 'btn-gizmo-scale', 'btn-gizmo-delete', 'btn-obj-copy', 'btn-obj-colour', 'btn-obj-mirror', 'btn-obj-snap', 'btn-obj-keep'].forEach(id => set(id, false));
+    set('btn-obj-group', true);
+    const label = button('obj-dock-label');
+    if (label) label.textContent = `Tap the parts, then Done (${picking.size})`;
+    return;
+  }
+  ['btn-gizmo-move', 'btn-gizmo-rotate', 'btn-gizmo-scale', 'btn-gizmo-delete'].forEach(id => set(id, true));
+  set('btn-obj-group', o && canGroup(o));
+  set('btn-obj-keep', o && canGroup(o));
   set('btn-obj-copy', o && canCopy(o));
   set('btn-obj-colour', o && tinted(o).length > 0);
   set('btn-obj-mirror', o && o.type !== 'sticker'); // a sticker always faces you, so it looks the same
@@ -99,4 +173,6 @@ export function initBuildTools() {
   on('btn-obj-colour', o => recolour(o, button('pick-ink')?.value || '#00ccff'));
   on('btn-obj-mirror', mirror);
   on('btn-obj-snap', () => setSnap(!snapOn));
+  on('btn-obj-group', group);
+  on('btn-obj-keep', keep);
 }

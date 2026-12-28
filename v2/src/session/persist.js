@@ -8,6 +8,7 @@ import { addImagePanel } from '../objects/media.js';
 import { addMiniBoard } from '../objects/board.js';
 import { addGeoMap } from '../objects/geo_map.js';
 import { addModel, toBase64, fromBase64 } from '../objects/model3d.js';
+import { loadGroup } from '../objects/group.js';
 import { addGraph } from '../objects/graph3d.js';
 import { addSplatObject } from '../objects/splat.js';
 import { create3DCodeCard } from '../objects/code_card.js';
@@ -65,6 +66,11 @@ const KINDS = {
     save: o => o.file && { file: { type: o.file.type, data: o.file.data ??= toBase64(o.file.bytes) } },
     load: (rec, surf) => addModel(fromBase64(rec.file.data), rec.file.type, rec.label, surf.point, rec.color)
       .catch(err => { console.error('A 3D model could not be loaded:', err); return null; })
+  },
+  group: {
+    // All or nothing: a group that came back with a part missing would be a nasty surprise.
+    save: o => { const parts = o.parts.map(recordOf); return parts.every(Boolean) && { parts }; },
+    load: (rec, surf) => loadGroup(rec, surf.point, make)
   },
   graph: {
     save: o => o.formula && { formula: o.formula },
@@ -160,6 +166,20 @@ function make(rec) {
 }
 
 export const canCopy = o => !!savedFields(o);
+/** What is saved for one object, or nothing if it can't be saved. */
+export const recordOf = o => (canCopy(o) ? saved(o) : null);
+
+/** Makes a saved object so that it stands on, or against, the surface that was tapped. */
+export async function placeRecord(rec, { point, normal }) {
+  const o = await make({ ...rec, pos: point.toArray() });
+  if (!o) return null;
+  o.root.updateWorldMatrix(true, true);
+  const { min, max } = new THREE.Box3().setFromObject(o.root);
+  const nearest = ['x', 'y', 'z'].reduce((sum, k) => sum + normal[k] * (normal[k] > 0 ? min : max)[k], 0);
+  o.root.position.addScaledVector(normal, point.dot(normal) - nearest + 0.01);
+  o.basePos.copy(o.root.position);
+  return o;
+}
 
 /** Anything that can be saved can be copied: a copy is the saved object, made again. */
 export function copyObject(o, offset) {

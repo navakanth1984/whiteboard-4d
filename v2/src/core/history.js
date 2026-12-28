@@ -59,7 +59,8 @@ export function register(rootOrObj, type, label, color, opts = {}) {
   if (scene) {
     scene.add(root);
   }
-  record({ undo: () => detach(o), redo: () => attach([o]), drop: () => release(o) });
+  o.parts?.flatMap(collidersOf).forEach(c => placeTargets.push(c));
+  record({ undo: () => detach(o), redo: () => attach([o]), drop: () => release(o), made: o });
 
   recordTimelineEvent('create', o);
   registerPhysicsBody(o);
@@ -102,6 +103,18 @@ export function record(step) {
 }
 const forget = step => step.drop?.();
 
+/** Runs something without adding a step for it. Only for work that is finished when it returns. */
+export function quietly(run) {
+  paused++;
+  try { return run(); } finally { paused--; }
+}
+/** For an object that was only made to become part of another: making it is not a step of its own. */
+export function forgetMaking(o) {
+  const i = undoStack.findIndex(s => s.made === o);
+  if (i > -1) undoStack.splice(i, 1);
+  updateUndoRedoBtns();
+}
+
 /** Loading a board is not something to undo one object at a time. */
 export function clearHistory() {
   undoStack.splice(0).forEach(forget);
@@ -135,13 +148,15 @@ export function attachLink(link) {
   partsOf(link).forEach(p => scene?.add(p));
 }
 
+// A group is built on, and hidden or shown, with all its parts.
+const collidersOf = o => [o.collider, ...(o.parts || []).flatMap(collidersOf)].filter(Boolean);
+
 function detach(o) {
   if (typeof window !== 'undefined' && window.__selectedObject === o) window.__deselectObject?.();
   scene?.remove(o.root);
   const i = objects.indexOf(o);
   if (i > -1) objects.splice(i, 1);
-  const ci = o.collider ? placeTargets.indexOf(o.collider) : -1;
-  if (ci > -1) placeTargets.splice(ci, 1);
+  collidersOf(o).forEach(c => { const ci = placeTargets.indexOf(c); if (ci > -1) placeTargets.splice(ci, 1); });
   o.video?.pause?.();
   try { o.sound?.pause?.(); } catch (e) {}
   o.cutLinks = links.filter(l => l.a === o.id || l.b === o.id);
@@ -154,7 +169,7 @@ function attach(list) {
     scene?.add(o.root);
     o.root.visible = true;
     objects.push(o);
-    if (o.collider) placeTargets.push(o.collider);
+    collidersOf(o).forEach(c => { if (!placeTargets.includes(c)) placeTargets.push(c); });
     o.video?.play?.()?.catch?.(() => {});
     try { o.sound?.play?.(); } catch (e) {}
   });
@@ -164,8 +179,12 @@ function attach(list) {
 
 // The file behind a picture or video is only let go once the object can't come back.
 function release(o) {
-  if (o._blobUrl && !objects.includes(o)) URL.revokeObjectURL(o._blobUrl);
+  const holds = x => x === o || !!x.parts?.some(holds);
+  if (o._blobUrl && !objects.some(holds)) URL.revokeObjectURL(o._blobUrl);
+  o.parts?.forEach(release);
 }
+
+export { attach as putOn, detach as takeOff };
 
 function removeAll(list) {
   if (!list.length) return;

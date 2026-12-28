@@ -512,6 +512,76 @@ try {
     for (let i = 0; i < 3; i++) await press('#btn-undo');
     must(await types() === 'block', 'Undo did not take back the mirror, the colour and the copy');
   });
+  await check('parts can be grouped, saved to My Models, and placed again after a restart', async () => {
+    const tap = async ([x, y]) => {
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await wait(800);
+    };
+    const spot = (x, y, z) => js(`(() => {
+      const { camera } = window.__sceneProbe, p = camera.position.clone().set(${x}, ${y}, ${z}).project(camera);
+      return [(p.x + 1) * innerWidth / 2, (1 - p.y) * innerHeight / 2].map(Math.round);
+    })()`);
+    const partSpot = async i => spot(...await js(`window.__historyProbe.objects[${i}].root.position.toArray()`));
+    const frames = () => js(`window.__historyProbe.objects[0].root.parent.children.filter(c => c.type === 'BoxHelper').length`);
+    await emptyBoard('tps');
+    await wait(1500);
+    await js(`document.querySelector('[data-mode=block]').click()`, true);
+    await tap(await spot(0, 0, -4));
+    await tap(await spot(2, 0, -4));
+    must(await types() === 'block,block', 'test setup: two blocks were not placed');
+    await js(`document.querySelector('[data-mode=nav]').click()`, true);
+    await tap(await partSpot(0));
+    must(await js(`!!document.getElementById('btn-obj-group')`), 'there is no Group button');
+    await press('#btn-obj-group');
+    await tap(await partSpot(1));
+    must(await frames() === 2, `${await frames()} parts are framed, not 2`);
+    await press('#btn-gizmo-close');
+    must(await frames() === 0 && await types() === 'block,block', 'closing the toolbar did not stop the picking');
+    await tap(await partSpot(0));
+    await press('#btn-obj-group');
+    await tap(await partSpot(1));
+    await press('#btn-obj-group');
+    must(await types() === 'group' && await frames() === 0, 'Done did not make one object');
+    await press('#btn-obj-keep');
+    await until('the model to be saved', () => js(`/Saved as/.test(document.getElementById('obj-dock-label').textContent)`), 8000);
+    await press('#btn-obj-group');
+    must(await types() === 'block,block', 'Ungroup did not take it apart');
+    await press('#btn-undo');
+    must(await types() === 'group', 'Undo did not put it together again');
+
+    await emptyBoard('tps');
+    await wait(6500); // autosave
+    stop();
+    await start();
+    await wait(1500);
+    must(await types() === '', 'test setup: the board is not empty');
+    await press('[data-mode=mine]');
+    await until('the saved model', () => js(`document.querySelectorAll('#pal-grid .pal-model').length === 1`), 8000);
+    // A picture of nothing would be one flat colour.
+    const colours = await js(`(async () => {
+      const img = document.querySelector('.pal-model img');
+      if (!img) return 0;
+      await img.decode();
+      const c = document.createElement('canvas'); c.width = c.height = 32;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 32, 32);
+      const d = x.getImageData(0, 0, 32, 32).data, seen = new Set();
+      for (let i = 0; i < d.length; i += 4) seen.add([d[i] >> 4, d[i + 1] >> 4, d[i + 2] >> 4].join());
+      return seen.size;
+    })()`);
+    must(colours >= 4, `the picture of the model shows nothing (${colours} colours)`);
+    await tap(await spot(0, 0, -4));
+    await until('the model on the board', async () => await types() === 'group', 8000);
+    must(await js(`window.__historyProbe.objects[0].parts.length`) === 2, 'a part is missing');
+    await press('[data-mode=mine]');
+    await until('the picker', () => js(`!!document.querySelector('.pal-drop')`), 8000);
+    await press('.pal-drop');
+    must(await js(`document.querySelectorAll('.pal-model').length`) === 1, 'one tap deleted the model');
+    await press('.pal-drop');
+    await until('the model to go', () => js(`!document.querySelector('.pal-model') && !!document.querySelector('.pal-note')`), 8000);
+    must(await types() === 'group', 'deleting the saved model took the one on the board');
+    await js(`document.querySelector('[data-mode=nav]').click()`, true);
+  });
   await check('inserts a 3D model with the file picker, and keeps it after a restart', async () => {
     await emptyBoard('tps');
     const name = 'bleu-rocket.glb';

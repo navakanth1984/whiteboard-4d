@@ -188,6 +188,7 @@ function updateActionDockUI() {
 
   if (!selectedObject) {
     dock.classList.remove('show');
+    updateBuildButtons(null);
     return;
   }
 

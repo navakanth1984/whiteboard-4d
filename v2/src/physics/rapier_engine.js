@@ -131,6 +131,11 @@ export function syncBodyTransform(objectId, position, quaternion) {
   item.rigidBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
 }
 
+/** Stops a tossed object from being moved by physics. */
+export function holdBody(objectId) {
+  bodyMap.get(objectId)?.rigidBody?.setBodyType(RAPIER.RigidBodyType.Fixed, true);
+}
+
 /**
  * Applies a physical toss impulse to a specific object (e.g. on mouse release)
  */

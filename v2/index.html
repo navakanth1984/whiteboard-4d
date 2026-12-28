@@ -129,6 +129,8 @@
     <button class="obj-dock-btn" id="btn-obj-colour" title="Change it to the ink colour"><span class="material-symbols-outlined">format_paint</span><span>Colour</span></button>
     <button class="obj-dock-btn" id="btn-obj-mirror" title="Flip it left to right"><span class="material-symbols-outlined">flip</span><span>Mirror</span></button>
     <button class="obj-dock-btn" id="btn-obj-snap" aria-pressed="false" title="Line things up on a grid, and turn them in steps"><span class="material-symbols-outlined">grid_on</span><span>Snap</span></button>
+    <button class="obj-dock-btn" id="btn-obj-group" title="Join several objects into one"><span class="material-symbols-outlined">join_inner</span><span>Group</span></button>
+    <button class="obj-dock-btn" id="btn-obj-keep" title="Keep it in My Models, to place again"><span class="material-symbols-outlined">library_add</span><span>Save</span></button>
     <div class="obj-dock-sep"></div>
     <button class="obj-dock-btn danger" id="btn-gizmo-delete" title="Delete Object (Delete)"><span class="material-symbols-outlined">delete</span></button>
     <button class="obj-dock-btn close" id="btn-gizmo-close" title="Deselect (Esc)"><span class="material-symbols-outlined">close</span></button>
@@ -175,6 +177,7 @@
   <button class="tb"        data-mode="shape"   title="Place 3D and flat shapes"><span class="material-symbols-outlined tb-icon">category</span><span class="tb-label">Shapes</span></button>
   <button class="tb"        data-mode="block"   title="Build with blocks: tap the floor or a block to add one"><span class="material-symbols-outlined tb-icon">deployed_code</span><span class="tb-label">Blocks</span></button>
   <button class="tb"        data-mode="sticker" title="Place an emoji sticker"><span class="material-symbols-outlined tb-icon">add_reaction</span><span class="tb-label">Stickers</span></button>
+  <button class="tb"        data-mode="mine"    title="Place a model you saved"><span class="material-symbols-outlined tb-icon">inventory_2</span><span class="tb-label">Mine</span></button>
   <button class="tb"        data-mode="splat"   title="Place 3D Gaussian Splat (.spz photorealistic capture)"><span class="material-symbols-outlined tb-icon">grain</span><span class="tb-label">Splat</span></button>
   <button class="tb"        id="btn-model" title="Insert a 3D model (.glb, .gltf, .obj, .stl)"><span class="material-symbols-outlined tb-icon">deployed_code</span><span class="tb-label">3D Model</span></button>
   <button class="tb"        data-mode="image"   title="Place high-res image panel"><span class="material-symbols-outlined tb-icon">image</span><span class="tb-label">Image</span></button>
@@ -477,7 +480,7 @@
         <li><b>3D Gaussian Splatting (.SPZ)</b> — Place and manipulate photorealistic 3D point cloud scans with real-time 3D gizmos.</li>
         <li><b>Interactive Live Code Sandbox</b> — Place glass JavaScript terminals in space and execute live code in real time.</li>
         <li><b>Shapes, Blocks &amp; Stickers</b> — Pick a shape or an emoji, then tap where it goes. With <b>BLOCKS</b> on, every tap adds one: tap the top or side of a block to build on it.</li>
-        <li><b>Build with Shapes</b> — In NAV mode, tap an object to <b>copy</b> it, <b>colour</b> it with the ink colour, or <b>mirror</b> it. <b>SNAP</b> lines things up as you move them.</li>
+        <li><b>Build with Shapes</b> — In NAV mode, tap an object to <b>copy</b> it, <b>colour</b> it with the ink colour, or <b>mirror</b> it. <b>SNAP</b> lines things up as you move them. <b>GROUP</b> joins several into one: tap the parts, then <b>Done</b>. <b>SAVE</b> keeps it under <b>MINE</b>, to place again on any board.</li>
         <li><b>Your 3D Models</b> — <b>3D MODEL</b> in the toolbar places a .glb, .gltf, .obj or .stl file, up to 10 MB, and saves it with your board.</li>
         <li><b>3D Maps</b> — <b>UTILITIES → Import Map</b> turns a GeoJSON file into markers, routes and raised areas. Say or type <i>go to</i> and a place name to fly there.</li>
         <li><b>3D Graphs</b> — <b>UTILITIES → Graph a Formula</b>, then type <i>graph z = sin(x) * cos(y)</i> for a surface or <i>graph y = x^2</i> for a curve.</li>

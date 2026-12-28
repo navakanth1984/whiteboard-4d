@@ -91,7 +91,8 @@ export async function addModel(bytes, type, label, position, ink = '#94a3b8') {
 }
 
 export function tickModels(dt) {
-  objects.forEach(o => o.mixer?.update(dt));
+  const tick = o => { o.mixer?.update(dt); o.parts?.forEach(tick); };
+  objects.forEach(tick);
 }
 
 export const typeOf = name => (name.split('.').pop() || '').toLowerCase();

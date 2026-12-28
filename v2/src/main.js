@@ -135,7 +135,9 @@ import {
 
 import { initFlight, updateFlight, flyTo, inFront } from './nav/flight.js';
 import { eraseAt, ownerOf } from './nav/erase.js';
-import { initBuildTools } from './nav/build_tools.js';
+import { initBuildTools, isPicking, togglePart } from './nav/build_tools.js';
+import { placeRecord } from './session/persist.js';
+import { curModel } from './ui/modes.js';
 import { initAvatarPickerUI } from './ui/avatar_picker.js';
 import { initHUDSystem, updateHUD } from './ui/hud.js';
 import { initGuideSystem, showGuide } from './ui/guide.js';
@@ -515,6 +517,13 @@ setupPointerEvents({
         setMode('nav');
         selectObject(o);
       });
+    } else if (mode === 'mine') {
+      const surf = hitToSurface(cx, cy);
+      if (surf && curModel) {
+        setMode('nav'); // at once, so that a second tap while it loads doesn't place another
+        placeRecord(curModel.rec, surf).then(o => o && selectObject(o))
+          .catch(err => console.error('Could not place the model:', err));
+      }
     } else if (mode === 'block') {
       // Stays on, so that blocks can be stacked.
       const surf = hitToSurface(cx, cy);
@@ -615,6 +624,15 @@ setupPointerEvents({
       const { camera } = getSceneState();
       setMouse(cx, cy);
       ray.setFromCamera(m2, camera);
+
+      // 0. While parts are being picked for a group, a tap picks one and nothing else
+      if (isPicking()) {
+        const hit = ray.intersectObjects(objects.map(o => o.root), true)[0];
+        const part = hit && ownerOf(hit.object);
+        if (part) togglePart(part);
+        else handlePointerDown(e || { clientX: cx, clientY: cy, button: 0 });
+        return;
+      }
 
       // 1. If clicking on 3D Gizmo handles, let TransformControls handle axis drag
       if (isGizmoHit(ray)) {
