@@ -25,7 +25,7 @@ import {
   curShape,
   setCurShape,
   addShape,
-  addBlock
+  placeBlock
 } from './objects/shapes.js';
 import {
   ICON_CATEGORIES,
@@ -505,6 +505,17 @@ setupPointerEvents({
           if (o) selectObject(o);
         });
       }
+    } else if (mode === 'shape' || mode === 'sticker') {
+      const surf = hitToSurface(cx, cy);
+      if (surf) performAvatarAction('place', surf.point, () => {
+        const o = mode === 'shape' ? addShape(curShape, surf, ink) : addSticker(curSticker, surf, ink);
+        setMode('nav');
+        selectObject(o);
+      });
+    } else if (mode === 'block') {
+      // Stays on, so that blocks can be stacked.
+      const surf = hitToSurface(cx, cy);
+      if (surf) performAvatarAction('place', surf.point, () => placeBlock(surf, ink));
     } else if (mode === 'splat') {
       const surf = hitToSurface(cx, cy) || { point: new THREE.Vector3(0, 0.5, -4), normal: new THREE.Vector3(0, 1, 0) };
       performAvatarAction('place', surf.point, () => {

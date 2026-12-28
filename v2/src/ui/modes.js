@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { getSceneState } from '../core/scene.js';
 import { CARD_PRESETS, curCard, setCurCard } from '../objects/models.js';
+import { SHAPES, curShape, setCurShape } from '../objects/shapes.js';
 import { STICKERS, curSticker, setCurSticker, ICON_CATEGORIES, curIconCat, curIconKey, setIconCategory, setCurIconIndex } from '../objects/stickers.js';
 import { BOARD_STYLES, curBoardStyle, setCurBoardStyle } from '../objects/board.js';
 import { SPLAT_PRESETS, curSplat, setCurSplat, loadSplatFile } from '../objects/splat.js';
@@ -34,6 +35,31 @@ export function buildCardPalette() {
     b.title = item.label;
     b.addEventListener('click', () => {
       setCurCard(item.id);
+      grid.querySelectorAll('.pal-item').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+    });
+    grid.appendChild(b);
+  });
+}
+
+// Populate Shapes in Palette
+export function buildShapePalette() {
+  const tabs = document.getElementById('pal-tabs');
+  const grid = document.getElementById('pal-grid');
+  const title = document.getElementById('pal-title');
+  if (!grid || !title || !tabs) return;
+
+  tabs.style.display = 'none';
+  title.textContent = '3D & Flat Shapes';
+  grid.innerHTML = '';
+
+  Object.entries(SHAPES).forEach(([key, item]) => {
+    const b = document.createElement('div');
+    b.className = 'pal-item' + (key === curShape ? ' sel' : '');
+    b.innerHTML = `<span class="material-symbols-outlined">${item.icon}</span><span class="pal-lbl">${item.label}</span>`;
+    b.title = item.label;
+    b.addEventListener('click', () => {
+      setCurShape(key);
       grid.querySelectorAll('.pal-item').forEach(x => x.classList.remove('sel'));
       b.classList.add('sel');
     });
@@ -207,11 +233,12 @@ export function setMode(mode) {
   }
   const pal = document.getElementById('palette');
   if (pal) {
-    const isPaletteMode = (mode === 'card' || mode === 'icon' || mode === 'board' || mode === 'sticker' || mode === 'splat');
+    const isPaletteMode = (mode === 'card' || mode === 'icon' || mode === 'board' || mode === 'shape' || mode === 'sticker' || mode === 'splat');
     pal.classList.toggle('show', isPaletteMode);
     if (mode === 'card') buildCardPalette();
     else if (mode === 'icon') buildIconPalette();
     else if (mode === 'board') buildBoardPalette();
+    else if (mode === 'shape') buildShapePalette();
     else if (mode === 'sticker') buildStickerPalette();
     else if (mode === 'splat') buildSplatPalette();
   }

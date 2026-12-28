@@ -1618,7 +1618,7 @@ canvas#pip-canvas {
   #brush-picker { left: 12px; right: auto; }
   .glass-drawer { left: 12px; }
   /* Only as tall as its items: the board below must stay free to tap, or nothing can be placed. */
-  #palette { bottom: auto; max-height: 45vh; }
+  #palette { bottom: auto; max-height: 45vh; width: 92vw; box-sizing: border-box; }
   #stroke-assist-popup { left: 12px !important; right: 12px; }
 
   #spatial-dpad { bottom: 144px; }

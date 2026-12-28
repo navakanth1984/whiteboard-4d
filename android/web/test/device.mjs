@@ -261,16 +261,17 @@ try {
     await js(`document.getElementById('btn-command').click()`, true);
     await emptyBoard('tps');
   });
-  await check('cards, boards, nodes and 3D scans can be picked and placed by touch', async () => {
+  const pickAndPlace = async kinds => {
     await js(`document.getElementById('guide-skip-btn').click()`, true);
     const tap = async ([x, y]) => {
       await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
       await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
-    for (const [mode, type] of [['card', 'card'], ['board', 'mini_board'], ['icon', 'icon'], ['splat', 'splat']]) {
+    for (const [mode, type] of kinds) {
+      must(await js(`!!document.querySelector('[data-mode=${mode}]')`), `there is no ${mode} button`);
       await js(`document.getElementById('btn-clear').click(); document.querySelector('[data-mode=nav]').click(); document.querySelector('[data-mode=${mode}]').click()`, true);
       await wait(600);
-      await tap(await js(`(() => { const r = document.querySelector('#pal-grid .pal-item').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(Math.round); })()`));
+      if (mode !== 'block') await tap(await js(`(() => { const r = document.querySelector('#pal-grid .pal-item').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(Math.round); })()`));
       // The longest stretch of open board down the middle of the screen, while the panel is up.
       const [top, bottom] = await js(`(() => {
         let best = [0, 0], from = -1;
@@ -285,6 +286,41 @@ try {
       await tap([await js('Math.round(innerWidth / 2)'), Math.round((top + bottom) / 2)]);
       await until(`the ${mode} to be placed`, async () => await types() === type, 8000);
     }
+    return tap;
+  };
+  await check('cards, boards, nodes and 3D scans can be picked and placed by touch', async () => {
+    await pickAndPlace([['card', 'card'], ['board', 'mini_board'], ['icon', 'icon'], ['splat', 'splat']]);
+  });
+  await check('shapes, stickers and blocks can be picked and placed by touch, and blocks stack', async () => {
+    const tap = await pickAndPlace([['shape', 'shape'], ['sticker', 'sticker'], ['block', 'block']]);
+    must(await js('window.__currentMode') === 'block', 'the block tool turned itself off');
+    await js(`document.querySelector('[data-mode=shape]').click()`, true);
+    const columns = await js(`new Set([...document.querySelectorAll('#pal-grid .pal-item')].map(e => Math.round(e.getBoundingClientRect().x))).size`);
+    must(columns >= 3, `the shapes are in ${columns} column(s), too long a list to scroll`);
+    const at = () => js(`window.__historyProbe.objects.map(o => o.root.position.toArray())`);
+    const [[, , depth]] = await at();
+    must(depth !== -12, 'the block is stuck in the back wall'); // the middle of the screen shows the wall
+    await emptyBoard('tps');
+    await wait(1500);
+    await js(`document.querySelector('[data-mode=block]').click()`, true);
+    const floor = await js(`(() => {
+      const { camera } = window.__sceneProbe, p = camera.position.clone().set(0, 0, 0).project(camera);
+      return [(p.x + 1) * innerWidth / 2, (1 - p.y) * innerHeight / 2].map(Math.round);
+    })()`);
+    must(await js(`document.elementFromPoint(${floor}).id`) === 'c', 'test setup: the floor is covered');
+    await tap(floor);
+    await until('a block on the floor', async () => await types() === 'block', 8000);
+    // Tap the middle of its top, where it shows on the screen.
+    await tap(await js(`(() => {
+      const { camera } = window.__sceneProbe, p = window.__historyProbe.objects[0].root.position.clone();
+      p.y += 0.5; p.project(camera);
+      return [(p.x + 1) * innerWidth / 2, (1 - p.y) * innerHeight / 2].map(Math.round);
+    })()`));
+    await until('the second block', async () => await types() === 'block,block', 8000);
+    const [a, b] = await at();
+    must(a[1] === 0.5, `the first block is centred at height ${a[1]}, not standing on the floor`);
+    must(b.join() === [a[0], a[1] + 1, a[2]].join(), `the second block went to ${b} instead of on top of ${a}`);
+    await js(`document.querySelector('[data-mode=nav]').click()`, true);
   });
   await check('ink still shows where a deleted board stood', async () => {
     // The guide covers the board on a first launch, when this check runs alone.

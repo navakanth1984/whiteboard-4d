@@ -4,8 +4,9 @@ export { objects, clearAllObjects, removeObj, undoLast, redoLast } from '../../.
 export * as strokes from '../../../v2/src/draw/strokes.js';
 export * as persist from '../../../v2/src/session/persist.js';
 export { addMiniBoard } from '../../../v2/src/objects/board.js';
-export { addSticker } from '../../../v2/src/objects/stickers.js';
-export { addShape, addBlock } from '../../../v2/src/objects/shapes.js';
+export { addSticker, STICKERS } from '../../../v2/src/objects/stickers.js';
+export { hitToSurface } from '../../../v2/src/core/input.js';
+export { addShape, addBlock, placeBlock, SHAPES } from '../../../v2/src/objects/shapes.js';
 export { addSpatialCard } from '../../../v2/src/objects/models.js';
 export { register } from '../../../v2/src/core/history.js';
 export { create3DCodeCard } from '../../../v2/src/objects/code_card.js';
