@@ -3,6 +3,7 @@ export { scene, placeTargets } from '../../../v2/src/core/scene.js';
 export { objects, clearAllObjects, removeObj, undoLast, redoLast } from '../../../v2/src/core/history.js';
 export * as strokes from '../../../v2/src/draw/strokes.js';
 export * as persist from '../../../v2/src/session/persist.js';
+export * as globe from '../../../v2/src/objects/telemetry_globe.js';
 export { addMiniBoard } from '../../../v2/src/objects/board.js';
 export { addSticker, STICKERS } from '../../../v2/src/objects/stickers.js';
 export { hitToSurface } from '../../../v2/src/core/input.js';

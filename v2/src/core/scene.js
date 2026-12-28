@@ -4,6 +4,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FLIRThermalShader, NVGNightVisionShader } from '../fx/sensor_shaders.js';
 import { getDeviceBudget } from './device_tier.js';
 
 export const HOME_POS = new THREE.Vector3(0, 11, 24);
@@ -98,6 +100,12 @@ export function initScene(canvasEl) {
         0.55
       );
       composer.addPass(bloomPass);
+
+      for (const [look, shader] of [['thermal', FLIRThermalShader], ['night', NVGNightVisionShader]]) {
+        lookPasses[look] = new ShaderPass(shader);
+        lookPasses[look].enabled = false;
+        composer.addPass(lookPasses[look]);
+      }
     } catch (e) {
       console.error('Bloom/Outline postprocessing unavailable, falling back to plain render:', e);
       composer = null;
@@ -230,7 +238,19 @@ export function updateDust(dt) {
   dustGeo.attributes.position.needsUpdate = true;
 }
 
+// Ways of seeing the whole board: 'normal', 'thermal' or 'night'.
+const lookPasses = {};
+export let look = 'normal';
+
+/** Returns the look now in use: it stays 'normal' where the effects can't run. */
+export function setLook(name) {
+  look = composer && lookPasses[name] ? name : 'normal';
+  Object.entries(lookPasses).forEach(([key, pass]) => { pass.enabled = key === look; });
+  return look;
+}
+
 export function render(interp, o) {
+  if (lookPasses[look]) lookPasses[look].uniforms.time.value = performance.now() / 1000 % 1000; // moves the grain
   if (composer) {
     composer.render();
   } else if (renderer && scene && camera) {

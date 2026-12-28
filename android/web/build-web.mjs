@@ -116,6 +116,8 @@ for (const feature of ['In-World AI Spatial Copilot', '3D Handwriting-to-Typogra
   'VisionOS 3D Orbital Action Menu', 'Real-Time WebRTC Multiplayer']) {
   swap(`the guide entry "${feature}"`, new RegExp(`\\s*<li><b>${feature}</b>.*</li>`), '');
 }
+// It gets earthquakes from the USGS, which the privacy policy doesn't name. Add it there first.
+swap('the Earth globe button', /\s*<button[^>]* id="btn-globe"[\s\S]*?<\/button>/, '');
 // Controls that do nothing yet. Take one off this list when it works.
 for (const id of ['btn-motion-toggle', 'btn-share-link', 'btn-audio-rec', 'utils-tab']) {
   swap(`the button "${id}"`, new RegExp(`\\s*<button[^>]* id="${id}"[\\s\\S]*?</button>`), '');

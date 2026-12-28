@@ -1,5 +1,8 @@
 # Execution Log
 
+## 2026-12-28 (Earth globe, Earth board, thermal and night vision)
+Brought over from uncommitted work of 2026-09-19 in the main checkout: `telemetry_globe.js` (Utilities, Earth Globe), the Holodeck Earth board, and thermal and night vision (T, N or the Vision button). Only the earthquakes are live (USGS); city rings and flight paths are decoration, and the made-up weather and sensor layers were left out. Globes are saved, undone and dragged like other objects. 107/107 unit tests pass; checked in a desktop browser, including a reload. The globe button is kept out of the Android app until the privacy policy names the USGS. Also fixed: `/v2` without the final slash loaded a broken page.
+
 ## 2026-12-28 (Object grouping, My Models & Antigravity handoff)
 Resumed `feat/android-play-readiness` after Claude Code hit usage limits. Verified 100/100 unit tests (`group.test.mjs` included) and 29/30 emulator checks (`parts can be grouped, saved to My Models, and placed again after a restart` passed both standalone and in the full suite; `inserts a 3D model with the file picker, and keeps it after a restart` timed out under emulator load). Audited diff via `/swarm`, committed grouping (`b36dec1`) and updated `ANTIGRAVITY_HANDOFF.md` (`dc780ab`). Later the same day, in a desktop browser on the local web version: group, save to My Models, ungroup, undo and 3D model import passed, and the board and saved model came back after a reload. The emulator re-check of 3D model import is still open (too little free memory on the PC).
 

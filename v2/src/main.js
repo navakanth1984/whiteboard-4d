@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { initScene, updateDust, updateTesseract, render, getSceneState, camera, controls, fill, ambient, scene } from './core/scene.js';
+import { initScene, updateDust, updateTesseract, render, getSceneState, camera, controls, fill, ambient, scene, look, setLook } from './core/scene.js';
 import { ray, m2, setMouse, getHit, hitToPos, hitToFree, hitToSurface, rayPlane, setupPointerEvents } from './core/input.js';
 import { register, undoLast, redoLast, updateUndoRedoBtns, clearAllObjects, objects, links, undoStack, redoStack } from './core/history.js';
 import {
@@ -135,6 +135,7 @@ import {
 
 import { initFlight, updateFlight, flyTo, inFront } from './nav/flight.js';
 import { eraseAt, ownerOf } from './nav/erase.js';
+import { addTelemetryGlobe, tickGlobes } from './objects/telemetry_globe.js';
 import { initBuildTools, isPicking, togglePart } from './nav/build_tools.js';
 import { placeRecord } from './session/persist.js';
 import { curModel } from './ui/modes.js';
@@ -310,6 +311,30 @@ function setupUIUtilities() {
       }
     });
   }
+
+  // Earth globe with today's earthquakes
+  document.getElementById('btn-globe')?.addEventListener('click', () => {
+    const { position } = inFront(10);
+    position.y = 3.6;
+    const globe = addTelemetryGlobe(position);
+    if (utilsDrawer) utilsDrawer.classList.remove('show');
+    flyTo(globe);
+  });
+
+  // Thermal and night vision: a button for phones, T and N on a keyboard
+  const btnLook = document.getElementById('btn-look');
+  const see = name => {
+    const label = btnLook?.querySelector('.look-name');
+    const now = setLook(name);
+    if (label) label.textContent = { normal: 'Normal', thermal: 'Thermal', night: 'Night' }[now];
+    playHapticSynth('pop');
+  };
+  btnLook?.addEventListener('click', () => see({ normal: 'thermal', thermal: 'night', night: 'normal' }[look]));
+  window.addEventListener('keydown', e => {
+    if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const name = { KeyT: 'thermal', KeyN: 'night' }[e.code];
+    if (name) see(look === name ? 'normal' : name);
+  });
 
   // Insert a 3D model
   const btnModel = document.getElementById('btn-model');
@@ -720,6 +745,7 @@ function animate() {
   if (controls && povMode === 'orbit') controls.update();
   updateFlight(dt);
   tickModels(dt);
+  tickGlobes(dt);
   updateGamerNav(dt);
   updateHUD(currentMode);
   updateDust(dt);

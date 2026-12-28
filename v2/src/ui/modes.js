@@ -206,7 +206,7 @@ export function buildBoardPalette() {
     const item = BOARD_STYLES[key];
     const b = document.createElement('div');
     b.className = 'pal-item' + (key === curBoardStyle ? ' sel' : '');
-    const icon = key === 'chalkboard' ? 'edit_note' : (key === 'glassboard' ? 'blur_on' : 'co_present');
+    const icon = key === 'chalkboard' ? 'edit_note' : (key === 'glassboard' ? 'blur_on' : (key === 'holodeck_earth' ? 'public' : 'co_present'));
     b.innerHTML = `<span class="material-symbols-outlined">${icon}</span><span class="pal-lbl">${item.label}</span>`;
     b.title = item.desc;
     b.addEventListener('click', () => {

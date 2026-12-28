@@ -10,6 +10,7 @@ import { addGeoMap } from '../objects/geo_map.js';
 import { addModel, toBase64, fromBase64 } from '../objects/model3d.js';
 import { loadGroup } from '../objects/group.js';
 import { addGraph } from '../objects/graph3d.js';
+import { addTelemetryGlobe } from '../objects/telemetry_globe.js';
 import { addSplatObject } from '../objects/splat.js';
 import { create3DCodeCard } from '../objects/code_card.js';
 import { createFlipDeck } from '../objects/flip_deck.js';
@@ -76,6 +77,10 @@ const KINDS = {
     save: o => o.formula && { formula: o.formula },
     // A formula that can't be read must not stop the rest of the board from loading.
     load: (rec, surf) => { try { return addGraph(String(rec.formula), surf.point, rec.color); } catch { return null; } }
+  },
+  globe: {
+    save: () => ({}), // the earthquakes are fetched again, so they are today's
+    load: (rec, surf) => addTelemetryGlobe(surf.point, rec.color)
   },
   splat: {
     save: o => o.preset && !o.isCustom && { presetId: o.preset.id },
