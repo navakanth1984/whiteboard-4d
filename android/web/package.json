@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build-web.mjs",
-    "test": "node --test test/session.test.mjs test/navigation.test.mjs test/map.test.mjs test/graph.test.mjs test/undo.test.mjs test/model.test.mjs test/shapes.test.mjs test/voice.test.mjs"
+    "test": "node --test test/session.test.mjs test/navigation.test.mjs test/map.test.mjs test/graph.test.mjs test/undo.test.mjs test/model.test.mjs test/shapes.test.mjs test/build.test.mjs test/voice.test.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.14.0",

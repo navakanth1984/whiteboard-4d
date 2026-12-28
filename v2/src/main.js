@@ -135,6 +135,7 @@ import {
 
 import { initFlight, updateFlight, flyTo, inFront } from './nav/flight.js';
 import { eraseAt, ownerOf } from './nav/erase.js';
+import { initBuildTools } from './nav/build_tools.js';
 import { initAvatarPickerUI } from './ui/avatar_picker.js';
 import { initHUDSystem, updateHUD } from './ui/hud.js';
 import { initGuideSystem, showGuide } from './ui/guide.js';
@@ -441,6 +442,8 @@ function setupUIUtilities() {
       setMode('nav');
     });
   }
+
+  initBuildTools();
 
   // Undo and redo
   const history = (go, sound) => { if (go()) playHapticSynth(sound); };

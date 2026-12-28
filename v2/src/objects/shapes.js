@@ -126,8 +126,8 @@ export function addShape(key, surf, hex) {
   root.position.copy(point).addScaledVector(normal, lift);
   root.add(mesh);
 
+  // Solid shapes stay still, so they can be lined up and built with.
   if (!def.d3) root.userData.billboardY = true;
-  else root.userData.spin = true;
 
   const o = register(root, 'shape', key, hex);
   o.is3D = def.d3;

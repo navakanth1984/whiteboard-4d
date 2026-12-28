@@ -112,19 +112,21 @@ export function countUnsaved() {
   return objects.filter(o => !savedFields(o)).length;
 }
 
+const saved = o => ({
+  id: o.id,
+  type: o.type,
+  label: o.label,
+  color: o.color,
+  pos: o.root.position.toArray(),
+  rot: o.root.rotation.toArray().slice(0, 3),
+  scale: o.root.scale.toArray(),
+  ...savedFields(o)
+});
+
 export function serializeSession() {
   return {
     v: 2,
-    objects: objects.filter(savedFields).map(o => ({
-      id: o.id,
-      type: o.type,
-      label: o.label,
-      color: o.color,
-      pos: o.root.position.toArray(),
-      rot: o.root.rotation.toArray().slice(0, 3),
-      scale: o.root.scale.toArray(),
-      ...savedFields(o)
-    })),
+    objects: objects.filter(savedFields).map(saved),
     links: links.map(l => ({ a: l.a, b: l.b, ink: '#' + (l.lineCol?.getHexString() || '38bdf8') }))
   };
 }
@@ -141,20 +143,40 @@ function placeAsSaved(o, rec) {
   else if (rec.scale) o.root.scale.setScalar(rec.scale);
 }
 
+// Makes one saved object, or nothing if it can't be made. Only what has to wait for a file
+// gives a promise: everything else is in place at once.
+function make(rec) {
+  const point = new THREE.Vector3().fromArray(rec.pos || [0, 1, 0]);
+  const surf = { point, normal: new THREE.Vector3(0, 1, 0) };
+  const place = added => {
+    if (!added) return null;
+    // Code cards and decks return their own record, not the one on the board.
+    const o = objects.find(x => x.root === added.root);
+    placeAsSaved(o, rec);
+    return o;
+  };
+  const made = KINDS[rec.type]?.load({ ...rec, color: rec.color || '#38bdf8' }, surf);
+  return made instanceof Promise ? made.then(place) : place(made);
+}
+
+export const canCopy = o => !!savedFields(o);
+
+/** Anything that can be saved can be copied: a copy is the saved object, made again. */
+export function copyObject(o, offset) {
+  if (!canCopy(o)) return null;
+  const rec = JSON.parse(JSON.stringify(saved(o)));
+  rec.pos = o.root.position.clone().add(offset).toArray();
+  return make(rec);
+}
+
 // Adds the saved objects to the scene. Resolves once pictures have loaded too.
 export async function restoreObjects(data) {
   const idMap = new Map();
 
   await Promise.all((data.objects || []).map(async rec => {
-    const point = new THREE.Vector3().fromArray(rec.pos || [0, 1, 0]);
-    const surf = { point, normal: new THREE.Vector3(0, 1, 0) };
-    const made = KINDS[rec.type]?.load({ ...rec, color: rec.color || '#38bdf8' }, surf);
-    const added = made instanceof Promise ? await made : made;
-    if (!added) return;
-    // Code cards and decks return their own record, not the one on the board.
-    const o = objects.find(x => x.root === added.root);
-    placeAsSaved(o, rec);
-    idMap.set(rec.id, o);
+    const made = make(rec);
+    const o = made instanceof Promise ? await made : made;
+    if (o) idMap.set(rec.id, o);
   }));
 
   (data.links || []).forEach(lk => {

@@ -465,6 +465,53 @@ try {
     must(await types() === '', 'redo did nothing');
     await js(`document.querySelector('[data-mode=nav]').click()`, true);
   });
+  await check('a tapped object can be copied, coloured, mirrored and snapped by touch', async () => {
+    await emptyBoard('tps');
+    await wait(1500);
+    await js(`document.querySelector('[data-mode=block]').click()`, true);
+    const spot = (x, y, z) => js(`(() => {
+      const { camera } = window.__sceneProbe, p = camera.position.clone().set(${x}, ${y}, ${z}).project(camera);
+      return [(p.x + 1) * innerWidth / 2, (1 - p.y) * innerHeight / 2].map(Math.round);
+    })()`);
+    const tap = async ([x, y]) => {
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await wait(800);
+    };
+    await tap(await spot(0, 0, -4));
+    must(await types() === 'block', 'test setup: no block was placed');
+    await js(`document.querySelector('[data-mode=nav]').click()`, true);
+    const [x, y, z] = await js(`window.__historyProbe.objects[0].root.position.toArray()`);
+    await tap(await spot(x, y, z));
+    must(await js(`!!document.getElementById('btn-obj-copy')`), 'there is no Copy button');
+    const cramped = await js(`[...document.querySelectorAll('.obj-dock-btn')].filter(b => {
+      const r = b.getBoundingClientRect();
+      return r.left < 0 || r.right > innerWidth || r.width < 34 || r.height < 40 || b.scrollWidth > b.clientWidth + 1 || !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }).map(b => b.id + ' ' + Math.round(b.getBoundingClientRect().width)).join(', ')`);
+    must(!cramped, `these can't be tapped or read: ${cramped}`);
+    must(await js(`document.elementFromPoint(${await spot(x, y, z)})?.id`) === 'c', 'the toolbar hides the object');
+    const over = await js(`(() => {
+      document.getElementById('btn-command').click();
+      const [a, b] = ['command-box', 'object-action-dock'].map(id => document.getElementById(id).getBoundingClientRect());
+      document.getElementById('btn-command').click();
+      return a.height > 0 && b.height > 0 ? a.bottom > b.top && b.bottom > a.top : 'one of them is not showing';
+    })()`);
+    must(over === false, `the toolbar and the command box overlap: ${over}`);
+    await press('#btn-obj-copy');
+    must(await types() === 'block,block', 'Copy made no copy');
+    const colour = i => js(`window.__historyProbe.objects[${i}].root.children[0].material.color.getHexString()`);
+    const was = await colour(1);
+    await js(`document.getElementById('pick-ink').value = '#ff8800'`);
+    await press('#btn-obj-colour');
+    must(await colour(1) === 'ff8800' && await colour(0) === was, 'Colour did not change just the copy');
+    await press('#btn-obj-mirror');
+    must(await js(`Math.min(...window.__historyProbe.objects[1].root.scale.toArray())`) === -1, 'Mirror did nothing');
+    await press('#btn-obj-snap');
+    must(await js(`document.getElementById('btn-obj-snap').getAttribute('aria-pressed')`) === 'true', 'Snap did not turn on');
+    await press('#btn-obj-snap');
+    for (let i = 0; i < 3; i++) await press('#btn-undo');
+    must(await types() === 'block', 'Undo did not take back the mirror, the colour and the copy');
+  });
   await check('inserts a 3D model with the file picker, and keeps it after a restart', async () => {
     await emptyBoard('tps');
     const name = 'bleu-rocket.glb';

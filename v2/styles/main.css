@@ -518,6 +518,7 @@ input[type=color]:hover{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248
   color: #020617;
   box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
 }
+.obj-dock-btn:disabled { opacity: 0.35; cursor: default; }
 .obj-dock-btn.danger:hover {
   background: rgba(244, 63, 94, 0.3);
   border-color: #f43f5e;
@@ -536,16 +537,19 @@ input[type=color]:hover{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248
 
 @media (max-width: 819px) {
   #object-action-dock {
-    top: auto;
-    bottom: 146px;
     padding: 4px 8px;
     gap: 6px;
     border-radius: 16px;
-    max-width: calc(100vw - 24px);
-    overflow-x: auto;
+    width: calc(100vw - 16px);
+    box-sizing: border-box;
+    flex-direction: column;
   }
-  .obj-dock-info { font-size: 10px; padding-right: 6px; }
-  .obj-dock-btn { padding: 4px 6px; font-size: 9.5px; }
+  .obj-dock-info { font-size: 10px; padding: 0; border: 0; }
+  .obj-dock-btns { width: 100%; }
+  /* All nine side by side, each big enough for a finger. */
+  .obj-dock-btn { flex: 1 1 0; min-width: 0; height: 42px; padding: 0; flex-direction: column; justify-content: center; gap: 1px; font-size: 8px; }
+  .obj-dock-btn span.material-symbols-outlined { font-size: 18px; }
+  .obj-dock-sep { display: none; }
 }
 
 /* ════════ 3D SPATIAL D-PAD (Manual Flight Controller) ════════ */
@@ -1608,7 +1612,8 @@ canvas#pip-canvas {
 
 /* ════════ PHONE LAYOUT: one place for each floating control ════════
    From the bottom up: tool bar (14px), view switch (84px),
-   radar on the left and D-pad on the right (144px), then status and object actions. */
+   radar on the left and D-pad on the right (144px), then status.
+   From the top down: top bar, messages (64px), command box (118px), object actions (182px). */
 @media (max-width: 819px) {
   .tb-logo em, .tb-telemetry { display: none; }
   .tb-avatar-btn { flex-shrink: 0; }
@@ -1624,7 +1629,8 @@ canvas#pip-canvas {
   #spatial-dpad { bottom: 144px; }
   #holomap-radar-widget { left: 12px; right: auto !important; bottom: 144px !important; }
   #hud { left: 12px; bottom: 294px; transform: none; }
-  #object-action-dock { bottom: 332px; }
+  /* Up in the open sky, so it doesn't hide the object. Under the command box, and behind any menu that opens. */
+  #object-action-dock { top: 182px; bottom: auto; z-index: 190; }
 }
 
 /* ════════ TYPED COMMANDS ════════ */

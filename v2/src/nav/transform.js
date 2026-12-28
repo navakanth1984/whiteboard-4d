@@ -6,6 +6,7 @@ import { SASCore, SASCard } from '../agent/interpret.js';
 import { setDraggingObject, syncBodyTransform } from '../physics/rapier_engine.js';
 
 import { refreshLinks } from '../graph/links.js';
+import { updateBuildButtons } from './build_tools.js';
 
 export let transformControl = null;
 export let gizmoHelper = null;
@@ -36,7 +37,25 @@ export function isGizmoHit(raycaster) {
   }
 }
 
-function settle(o) {
+// ── Snap: positions on a half-unit grid (blocks sit on it too), turns in 15° steps ──
+const GRID = 0.5;
+export let snapOn = false;
+const toGrid = v => v.set(...v.toArray().map(n => Math.round(n / GRID) * GRID));
+export function setSnap(on) {
+  snapOn = on;
+  transformControl?.setTranslationSnap(on ? GRID : null);
+  transformControl?.setRotationSnap(on ? Math.PI / 12 : null);
+  transformControl?.setScaleSnap(on ? 0.25 : null);
+  if (on && selectedObject) {
+    const from = placeOf(selectedObject);
+    toGrid(selectedObject.root.position);
+    settle(selectedObject);
+    recordMove(selectedObject, from, settle);
+  }
+  updateActionDockUI();
+}
+
+export function settle(o) {
   syncBodyTransform(o.id, o.root.position, o.root.quaternion);
   refreshLinks();
 }
@@ -178,6 +197,8 @@ function updateActionDockUI() {
     labelEl.textContent = selectedObject.label || 'Selected 3D Object';
   }
 
+  updateBuildButtons(selectedObject);
+
   // Update active state on gizmo mode buttons
   const btnMove = document.getElementById('btn-gizmo-move');
   const btnRotate = document.getElementById('btn-gizmo-rotate');
@@ -310,6 +331,7 @@ export function updateDirectObjectDrag(cx, cy, raycaster) {
     selectedObject.root.position.x = Math.max(-50, Math.min(50, selectedObject.root.position.x));
     selectedObject.root.position.y = Math.max(0.2, Math.min(30, selectedObject.root.position.y));
     selectedObject.root.position.z = Math.max(-50, Math.min(50, selectedObject.root.position.z));
+    if (snapOn) toGrid(selectedObject.root.position);
 
     selectedObject.root.updateMatrixWorld(true);
     if (gizmoHelper && typeof gizmoHelper.updateMatrixWorld === 'function') {

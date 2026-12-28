@@ -25,6 +25,8 @@ export { addGeoJSON } from '../../../v2/src/objects/geo_map.js';
 export { readFormula } from '../../../v2/src/math/formula.js';
 export { addGraph } from '../../../v2/src/objects/graph3d.js';
 export { links, clearHistory, undoStack, redoStack, placeOf, recordMove } from '../../../v2/src/core/history.js';
+export { duplicateSelected, recolour, mirror, setSnap } from '../../../v2/src/nav/build_tools.js';
+export { registerStroke, meshFromStrokeData } from '../../../v2/src/draw/strokes.js';
 export { eraseAt } from '../../../v2/src/nav/erase.js';
 export { createLink } from '../../../v2/src/graph/links.js';
 export { startDirectObjectDrag, updateDirectObjectDrag, endDirectObjectDrag } from '../../../v2/src/nav/transform.js';
