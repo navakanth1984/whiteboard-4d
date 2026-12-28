@@ -294,7 +294,7 @@
     </div>
     <button class="ubtn" id="btn-rec"><span class="material-symbols-outlined">videocam</span>🔴 Presentation</button>
     <button class="ubtn" id="btn-audio-rec"><span class="material-symbols-outlined">mic</span>🎙️ Audio Recording</button>
-    <a class="ubtn" id="btn-classic" href="/classic/" style="text-decoration:none"><span class="material-symbols-outlined">history</span>Classic App (Share, Audio Recording)</a>
+    <a class="ubtn" id="btn-classic" href="/classic/" style="text-decoration:none"><span class="material-symbols-outlined">history</span>Classic App (Audio Recording)</a>
     <button class="ubtn danger" id="btn-clear" style="color:#f87171;"><span class="material-symbols-outlined">delete_sweep</span>🗑️ Clear All Objects</button>
   </div>
   <input type="file" id="map-input" accept=".geojson,.json" style="display:none">
@@ -305,39 +305,41 @@
 <!-- MULTI-FORMAT SHARE EXPORT HUB MODAL -->
 <div id="export-hub-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,4,20,0.85);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:16px;">
   <div style="background:#040c2c;border:1px solid rgba(80,160,255,0.3);border-radius:18px;max-width:540px;width:100%;padding:24px;box-shadow:0 0 60px rgba(0,80,255,0.25);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;">
-    <div style="display:flex;justify-space-between;align-items:center;margin-bottom:18px;border-bottom:1px solid rgba(80,160,255,0.15);padding-bottom:12px;">
-      <h3 style="font-size:17px;font-weight:700;color:#7df;">🚀 Share & Export Hub ("Draw.io Style")</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;border-bottom:1px solid rgba(80,160,255,0.15);padding-bottom:12px;">
+      <h3 style="font-size:17px;font-weight:700;color:#7df;">Share &amp; Export</h3>
       <button id="export-hub-close" aria-label="Close" style="background:none;border:none;color:#8ab;font-size:22px;cursor:pointer;">✕</button>
     </div>
     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;">
       <button class="ubtn" id="eh-btn-link" style="padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;background:rgba(20,60,180,0.3);border-color:rgba(80,160,255,0.4);">
         <span style="font-size:14px;font-weight:700;color:#9fd;">🔗 Interactive Link</span>
-        <span style="font-size:10.5px;color:#8ab;">LZ-String URL fragment with touch/3D orbit.</span>
+        <span style="font-size:10.5px;color:#8ab;">Anyone who has it can look around this board.</span>
       </button>
       <button class="ubtn" id="eh-btn-json" style="padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;background:rgba(20,60,180,0.3);border-color:rgba(80,160,255,0.4);">
         <span style="font-size:14px;font-weight:700;color:#7df;">💾 Editable File (.json)</span>
-        <span style="font-size:10.5px;color:#8ab;">Download portable session file.</span>
+        <span style="font-size:10.5px;color:#8ab;">Everything on the board, to open and change again.</span>
       </button>
       <button class="ubtn" id="eh-btn-embed" style="padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;background:rgba(20,60,180,0.3);border-color:rgba(80,160,255,0.4);">
         <span style="font-size:14px;font-weight:700;color:#c9f;">🖼️ Embeddable Widget</span>
-        <span style="font-size:10.5px;color:#8ab;">Generate iframe code snippet.</span>
+        <span style="font-size:10.5px;color:#8ab;">This board inside a web page.</span>
       </button>
       <button class="ubtn" id="eh-btn-png" style="padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;background:rgba(20,60,180,0.3);border-color:rgba(80,160,255,0.4);">
-        <span style="font-size:14px;font-weight:700;color:#ffd58a;">📸 PNG Snapshot</span>
-        <span style="font-size:10.5px;color:#8ab;">Capture high-res screen image.</span>
+        <span style="font-size:14px;font-weight:700;color:#ffd58a;">📸 Picture (.png)</span>
+        <span style="font-size:10.5px;color:#8ab;">What you see now.</span>
       </button>
       <button class="ubtn" id="eh-btn-svg" style="padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;background:rgba(20,60,180,0.3);border-color:rgba(80,160,255,0.4);grid-column:span 2;">
-        <span style="font-size:14px;font-weight:700;color:#7dffc8;">📐 Static Vector SVG</span>
-        <span style="font-size:10.5px;color:#8ab;">Project 3D scene to 2D vector graphic.</span>
+        <span style="font-size:14px;font-weight:700;color:#7dffc8;">📐 Drawing (.svg)</span>
+        <span style="font-size:10.5px;color:#8ab;">Shapes, ink and 3D text, sharp at any size.</span>
       </button>
     </div>
+    <p id="eh-status" role="status" style="min-height:18px;margin:0 0 12px;font-size:13px;color:#9fd;"></p>
     <div id="eh-embed-container" style="display:none;flex-direction:column;gap:8px;background:rgba(0,4,20,0.6);padding:12px;border-radius:10px;border:1px solid rgba(80,160,255,0.2);">
-      <span style="font-size:11px;color:#7df;font-weight:600;">HTML Embed Snippet:</span>
+      <span style="font-size:11px;color:#7df;font-weight:600;">Copy this:</span>
       <textarea id="eh-embed-text" style="width:100%;height:70px;background:#000414;border:1px solid rgba(80,160,255,0.3);border-radius:6px;color:#8ab;font-family:monospace;font-size:11px;padding:8px;resize:none;" readonly></textarea>
-      <button class="ubtn" id="eh-btn-copy-embed" style="align-self:flex-end;background:rgba(40,100,220,0.6);color:#fff;">📋 Copy Embed Code</button>
+      <button class="ubtn" id="eh-btn-copy-embed" style="align-self:flex-end;background:rgba(40,100,220,0.6);color:#fff;">📋 Copy</button>
     </div>
   </div>
 </div>
+<div id="viewer-bar"><span>Opening the shared board…</span> <a href="/" target="_top">Make your own</a></div>
 <button id="utils-tab" title="Utilities">🧰</button>
 <div id="coord-hud"></div>
 <div id="sas-card"></div>

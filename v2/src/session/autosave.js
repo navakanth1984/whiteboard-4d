@@ -34,12 +34,16 @@ async function waitForFonts() {
   }
 }
 
+export async function fontsFor(data) {
+  if (data.objects.some(hasText)) await waitForFonts();
+}
+
 export async function initAutosave() {
   try {
     const json = await store('readonly', s => s.get('current'));
     if (json) {
       const data = JSON.parse(json);
-      if (data.objects.some(hasText)) await waitForFonts();
+      await fontsFor(data);
       await restoreObjects(data);
     }
   } catch (e) {

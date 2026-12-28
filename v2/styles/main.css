@@ -1684,3 +1684,14 @@ canvas#pip-canvas {
   #btn-undo:disabled > *, #btn-redo:disabled > * { opacity: 0.35; }
   #btn-undo .tb-ring, #btn-redo .tb-ring { display: none; }
 }
+
+/* ════════ SOMEONE ELSE'S BOARD: only what you need to look around ════════ */
+#viewer-bar { display: none; }
+.viewing #viewer-bar {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 400; display: block;
+  width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 9px 16px; text-align: center;
+  background: rgba(2, 6, 23, 0.92); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 18px;
+  color: #cbd5e1; font: 500 13px/1.45 'Outfit', sans-serif;
+}
+#viewer-bar a { color: #38bdf8; font-weight: 700; white-space: nowrap; margin-left: 6px; }
+.viewing :is(#topbar, #bottombar, #guide-overlay, #utils-drawer, #utils-tab, #palette, #brush-picker, #object-action-dock, #hud, #sas-card, #btn-command, #command-box) { display: none !important; }
