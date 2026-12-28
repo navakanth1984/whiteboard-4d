@@ -57,13 +57,14 @@ export function ungroup(g) {
   return g.parts;
 }
 
-/** Makes a saved group. `make` makes one saved object, or gives a promise of it. */
+/** Makes a saved group, or nothing if a part can't be made: saving a group with a part missing
+    would lose that part for good. `make` makes one saved object, or gives a promise of it. */
 export function loadGroup(rec, point, make) {
   // Each part arrives on the board like anything else, and is taken straight off it again.
   const take = p => { if (p) { forgetMaking(p); takeOff(p); } return p; };
   const build = made => {
-    const parts = made.filter(Boolean);
-    if (!parts.length) return null;
+    const parts = made;
+    if (!parts.length || !parts.every(Boolean)) return null;
     const root = new THREE.Group();
     root.position.copy(point);
     parts.forEach(p => root.add(p.root));

@@ -276,7 +276,9 @@ function setupUIUtilities() {
         reader.onload = ev => {
           try {
             const data = JSON.parse(ev.target.result);
-            loadSessionData(data).catch(() => alert('Some items in this session file could not be loaded.'));
+            loadSessionData(data)
+              .then(missing => { if (missing) alert(`${missing} item(s) in this session file could not be loaded. They stay in the board when you save it.`); })
+              .catch(() => alert('This session file could not be loaded.'));
             playHapticSynth('snap');
             if (utilsDrawer) utilsDrawer.classList.remove('show');
           } catch (err) {
@@ -546,7 +548,7 @@ setupPointerEvents({
       const surf = hitToSurface(cx, cy);
       if (surf && curModel) {
         setMode('nav'); // at once, so that a second tap while it loads doesn't place another
-        placeRecord(curModel.rec, surf).then(o => o && selectObject(o))
+        placeRecord(curModel.rec, surf).then(o => (o ? selectObject(o) : alert('This model could not be loaded.')))
           .catch(err => console.error('Could not place the model:', err));
       }
     } else if (mode === 'block') {
