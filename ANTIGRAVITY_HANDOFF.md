@@ -1,3 +1,37 @@
+# Update — 2026-12-28 (Object Grouping & My Models on `feat/android-play-readiness`)
+
+> **Role note:** Antigravity checks work and manages the plan; it does **not** edit app code unless Navakanth explicitly asks.
+
+- **Worktree / Branch:** `D:\navakanth001\whiteboard-4d\.claude\worktrees\android-play` (`feat/android-play-readiness`)
+- **Latest Commit:** `b36dec1` `feat(build): group objects and save models to My Models` (`18 files changed, 566 insertions(+), 33 deletions(-)`)
+
+## What Was Built
+- **Group / Ungroup (`v2/src/objects/group.js`, `v2/src/nav/build_tools.js`, `v2/src/core/history.js`):** Tap an object, press **Group**, tap additional parts (highlighted with yellow `BoxHelper` frames), then press **Done** to join them into one `group` object (boards, cards, videos, and 3D scans are excluded). **Ungroup** restores parts at their current world transforms. Closing the toolbar mid-pick cleanly exits picking mode and clears frames. Both operations are one-step undoable/redoable.
+- **Save & Place Models (`v2/src/session/db.js`, `v2/src/session/my_models.js`, `v2/src/ui/modes.js`):** **Save** stores the object/group in device-local IndexedDB (`bleuuboard` v1, `session` store) with a WebP thumbnail, accessible under the **Mine** picker across boards and app restarts. Deleting a saved model requires two taps on `✕` to confirm.
+
+## Verification State
+- **Unit tests (`npm test` in `android/web`):** **100 / 100 passed** (includes `android/web/test/group.test.mjs`).
+- **Device checks (`android/web/test/device.mjs` on `app-debug.apk`):**
+  - Grouping check (`parts can be grouped, saved to My Models, and placed again after a restart`): **PASS** (verified both standalone `2 passed, 0 failed` and in the full suite).
+  - Full suite: **29 / 30 passed**. The single failure was `inserts a 3D model with the file picker, and keeps it after a restart` (timed out waiting for the board/file picker under heavy emulator load; needs a clean re-check on a settled device/emulator).
+- **Non-blocking edge cases flagged by diff audit (for review / hardening if desired):**
+  1. `v2/src/session/my_models.js`: `kept.rec.type` lacks a null guard on `kept.rec`, and `listModels().at(-1)?.id + 1` can collide on concurrent saves.
+  2. `v2/src/session/db.js`: `store()` lacks `try/catch` around `run(...)` and `tx.onerror` / `open.onblocked` handlers.
+  3. `v2/src/objects/group.js`: `loadGroup` filters failed parts (`made.filter(Boolean)`), `groupObjects` reads `parts[0].color` without an empty guard, and `open()` doesn't update `p.basePos` or restore Rapier body type after `holdBody(p.id)`.
+  4. `v2/src/session/persist.js`: `Box3.setFromObject(o.root)` in `placeRecord` lacks an `isEmpty()` check.
+  5. `v2/src/ui/modes.js`: `drop` click handler awaits `dropModel(m.id)` without `try/catch`.
+  6. `v2/src/nav/build_tools.js`: undoing a non-selected picked part mid-pick leaves its `BoxHelper` frame; `selectObject(ungroup(o)[0])` assumes non-empty `o.parts`.
+
+## What Is Still Open (Android Play Readiness)
+1. Re-run `"3D model"` device check (`node test/device.mjs ../app/build/outputs/apk/debug/app-debug.apk "3D model"`) on a settled device to confirm 30/30.
+2. Clean up `android/play-store/store_listing.md` claims, bump `versionCode` in `android/app/build.gradle.kts`, and build signed AAB (`.\gradlew.bat bundleRelease`).
+3. Upload graphics/data safety and run Play Console internal -> closed testing (12 testers / 14 days).
+
+## Needs Your OK
+- **Push:** `feat/android-play-readiness` is committed locally at `b36dec1` and **not pushed** yet. Confirm when you want it pushed to `origin`.
+
+---
+
 # Update — 2026-08-18 (Claude Code QA + fix, read this first)
 
 A separate Claude Code session ran three rounds of live QA against
