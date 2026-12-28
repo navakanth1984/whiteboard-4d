@@ -24,7 +24,7 @@ const fs = require('fs');
   });
 
   const page = await context.newPage();
-  const filePath = path.resolve(__dirname, 'index.html');
+  const filePath = path.resolve(__dirname, 'classic/index.html');
   await page.goto(`file://${filePath}`);
 
   // Inject a small helper to make cursor position visible on screen for the video

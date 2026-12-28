@@ -21,8 +21,10 @@ const MIME_TYPES = {
 
 http.createServer((req, res) => {
   const urlPath = req.url.split('?')[0]; // strip query string before comparing/joining
-  let normalizedPath = urlPath === '/' ? 'index.html' : urlPath;
-  if (normalizedPath === '/v2' || normalizedPath === '/v2/' || normalizedPath === 'v2' || normalizedPath === 'v2/') {
+  // Same addresses as vercel.json: the app at /, the classic app at /classic/.
+  let normalizedPath = urlPath.replace(/^\/(src|styles|assets)\//, '/v2/$1/');
+  if (normalizedPath === '/classic' || normalizedPath === '/classic/') normalizedPath = 'classic/index.html';
+  if (normalizedPath === '/' || normalizedPath === '/v2' || normalizedPath === '/v2/' || normalizedPath === 'v2' || normalizedPath === 'v2/') {
     normalizedPath = 'v2/index.html';
   }
   let filePath = path.join(__dirname, normalizedPath);

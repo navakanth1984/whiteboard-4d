@@ -1,5 +1,13 @@
 {
   "name": "bleuuboard",
   "cleanUrls": true,
-  "trailingSlash": true
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/v2", "destination": "/", "permanent": false },
+    { "source": "/v2/", "destination": "/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/", "destination": "/v2" },
+    { "source": "/:folder(src|styles|assets)/:path*", "destination": "/v2/:folder/:path*" }
+  ]
 }

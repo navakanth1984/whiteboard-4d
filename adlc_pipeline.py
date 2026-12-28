@@ -38,7 +38,7 @@ from datetime import datetime
 
 WORK_DIR = Path(__file__).parent
 CI_LOG = WORK_DIR / "adlc_ci.json"
-HTML_FILE = WORK_DIR / "index.html"
+HTML_FILE = WORK_DIR / "classic" / "index.html"  # these checks are for the classic app
 
 # This script prints box-drawing and status glyphs; the Windows console defaults
 # to cp1252 and raises UnicodeEncodeError on them (broke `status` outright).
@@ -199,7 +199,7 @@ def verify_live(alias: str, expect_markers: list[str] | None = None,
     detect a stale alias, a failed promote, or a CDN serving an older build.
     This checks what users actually receive.
     """
-    url = f"https://{alias}"
+    url = f"https://{alias}/classic/"
     local = HTML_FILE.read_text(encoding="utf-8", errors="replace")
 
     # Fingerprint the local build with markers that must appear in the response.
