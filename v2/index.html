@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>BleuBoard v2 — 4D Creative Whiteboard</title>
+  <title>BLEUUBOARD 4D — Creative Whiteboard</title>
+  <!-- Links and embeds shared from the classic app point here. Only it can open them. -->
+  <script>if (location.hash.startsWith('#s=')) location.replace('/classic/' + location.hash);</script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌌</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -292,6 +294,7 @@
     </div>
     <button class="ubtn" id="btn-rec"><span class="material-symbols-outlined">videocam</span>🔴 Presentation</button>
     <button class="ubtn" id="btn-audio-rec"><span class="material-symbols-outlined">mic</span>🎙️ Audio Recording</button>
+    <a class="ubtn" id="btn-classic" href="/classic/" style="text-decoration:none"><span class="material-symbols-outlined">history</span>Classic App (Share, Audio Recording)</a>
     <button class="ubtn danger" id="btn-clear" style="color:#f87171;"><span class="material-symbols-outlined">delete_sweep</span>🗑️ Clear All Objects</button>
   </div>
   <input type="file" id="map-input" accept=".geojson,.json" style="display:none">

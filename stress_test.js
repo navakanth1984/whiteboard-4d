@@ -22,7 +22,7 @@ const path = require('path');
     uncaughtExceptions.push(err.message);
   });
 
-  const filePath = path.resolve(__dirname, 'index.html');
+  const filePath = path.resolve(__dirname, 'classic/index.html');
   const fileUrl = `file://${filePath}`;
   
   console.log(`Loading application from ${fileUrl}...`);
