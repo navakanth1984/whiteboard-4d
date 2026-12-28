@@ -118,11 +118,16 @@ export function addShape(key, surf, hex) {
 
   const normal = surf.normal || new THREE.Vector3(0, 1, 0);
   const point = surf.point || surf;
-  root.position.copy(point).addScaledVector(normal, def.d3 ? 1.0 : 0.05);
+  let lift = def.d3 ? 1.0 : 0.05;
+  if (normal.y > 0.5) { // On a floor, nothing may reach below it.
+    mesh.geometry.computeBoundingBox();
+    lift = Math.max(lift, -mesh.geometry.boundingBox.min.y);
+  }
+  root.position.copy(point).addScaledVector(normal, lift);
   root.add(mesh);
 
+  // Solid shapes stay still, so they can be lined up and built with.
   if (!def.d3) root.userData.billboardY = true;
-  else root.userData.spin = true;
 
   const o = register(root, 'shape', key, hex);
   o.is3D = def.d3;
@@ -131,6 +136,14 @@ export function addShape(key, surf, hex) {
     o.collider = mesh;
   }
   return o;
+}
+
+/** Adds a block against the surface that was tapped, lined up with the other blocks. */
+export function placeBlock({ point, normal }, hex) {
+  // A little over half a block, or rounding could go either way and sink it into the surface.
+  const p = point.clone().addScaledVector(normal, 0.501);
+  // The floor is at 0, so blocks standing on it are centred on halves going up. (+ 0 turns -0 into 0.)
+  return addBlock(Math.round(p.x) + 0, Math.floor(p.y) + 0.5, Math.round(p.z) + 0, hex);
 }
 
 export function addBlock(gx, gy, gz, hex) {
@@ -146,12 +159,12 @@ export function addBlock(gx, gy, gz, hex) {
     })
   );
   mesh.castShadow = mesh.receiveShadow = true;
-  mesh.add(
-    new THREE.LineSegments(
-      new THREE.EdgesGeometry(geo),
-      new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 })
-    )
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(geo),
+    new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 })
   );
+  edges.raycast = () => {}; // Lines catch touches well outside themselves, and have no side to build on.
+  mesh.add(edges);
   const root = new THREE.Group();
   root.position.set(gx, gy, gz);
   root.add(mesh);

@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+web/node_modules/
+web/dist/
+
+# Signing: never commit these
+keystore.properties*
+!keystore.properties.example
+*.keystore
+*.jks

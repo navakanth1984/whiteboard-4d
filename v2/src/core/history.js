@@ -1,4 +1,7 @@
+import * as THREE from 'three';
 import { scene, placeTargets } from './scene.js';
+import { recordTimelineEvent } from '../temporal/history4d.js';
+import { registerPhysicsBody } from '../physics/rapier_engine.js';
 
 export let idCtr = 0;
 export const objects = [];
@@ -53,12 +56,14 @@ export function register(rootOrObj, type, label, color, opts = {}) {
   };
 
   objects.push(o);
-  undoStack.push(o);
-  redoStack.length = 0;
-
   if (scene) {
     scene.add(root);
   }
+  o.parts?.flatMap(collidersOf).forEach(c => placeTargets.push(c));
+  record({ undo: () => detach(o), redo: () => attach([o]), drop: () => release(o), made: o });
+
+  recordTimelineEvent('create', o);
+  registerPhysicsBody(o);
 
   updateUndoRedoBtns();
   if (window.compassViewport && typeof window.compassViewport.markDirty === 'function') {
@@ -84,122 +89,136 @@ export function updateUndoRedoBtns() {
   }
 }
 
-export function undoLast() {
-  const o = undoStack.pop();
-  if (!o) return null;
+// ── Undo and redo: each step knows how to reverse and repeat itself ──
+const MOST_STEPS = 100;
+let paused = 0;
 
-  if (scene) {
-    scene.remove(o.root);
-  }
-
-  const i = objects.indexOf(o);
-  if (i > -1) objects.splice(i, 1);
-
-  if (o.collider) {
-    const ci = placeTargets.indexOf(o.collider);
-    if (ci > -1) placeTargets.splice(ci, 1);
-  }
-
-  if (o.video && typeof o.video.pause === 'function') {
-    o.video.pause();
-  }
-  if (o.sound && typeof o.sound.pause === 'function') {
-    try { o.sound.pause(); } catch (e) {}
-  }
-
-  for (let k = links.length - 1; k >= 0; k--) {
-    if (links[k].a === o.id || links[k].b === o.id) {
-      if (scene) scene.remove(links[k].line);
-      if (links[k].line?.material?.dispose) links[k].line.material.dispose();
-      if (links[k].geo?.dispose) links[k].geo.dispose();
-      if (links[k].particle) {
-        if (scene) scene.remove(links[k].particle);
-        if (links[k].particle.geometry?.dispose) links[k].particle.geometry.dispose();
-        if (links[k].particle.material?.dispose) links[k].particle.material.dispose();
-      }
-      links.splice(k, 1);
-    }
-  }
-
-  if (moveTarget === o) moveTarget = null;
-  redoStack.push(o);
-
+/** Remembers a step that has just been done. `drop` runs when it can no longer be undone. */
+export function record(step) {
+  if (paused) return;
+  redoStack.splice(0).forEach(forget);
+  undoStack.push(step);
+  if (undoStack.length > MOST_STEPS) forget(undoStack.shift());
   updateUndoRedoBtns();
-  if (window.compassViewport && typeof window.compassViewport.markDirty === 'function') {
-    window.compassViewport.markDirty();
-  }
+}
+const forget = step => step.drop?.();
 
-  return o;
+/** Runs something without adding a step for it. Only for work that is finished when it returns. */
+export function quietly(run) {
+  paused++;
+  try { return run(); } finally { paused--; }
+}
+/** For an object that was only made to become part of another: making it is not a step of its own. */
+export function forgetMaking(o) {
+  const i = undoStack.findIndex(s => s.made === o);
+  if (i > -1) undoStack.splice(i, 1);
+  updateUndoRedoBtns();
 }
 
-export function redoLast() {
-  const o = redoStack.pop();
-  if (!o) return null;
-
-  if (scene) {
-    scene.add(o.root);
-  }
-
-  objects.push(o);
-  undoStack.push(o);
-
-  if (o.collider) {
-    placeTargets.push(o.collider);
-  }
-  if (o.video && typeof o.video.play === 'function') {
-    o.video.play().catch(() => {});
-  }
-  if (o.sound && typeof o.sound.play === 'function') {
-    try { o.sound.play(); } catch (e) {}
-  }
-
+/** Loading a board is not something to undo one object at a time. */
+export function clearHistory() {
+  undoStack.splice(0).forEach(forget);
+  redoStack.splice(0).forEach(forget);
   updateUndoRedoBtns();
-  if (window.compassViewport && typeof window.compassViewport.markDirty === 'function') {
-    window.compassViewport.markDirty();
-  }
+}
 
-  return o;
+function step(from, to, way) {
+  const s = from.pop();
+  if (!s) return null;
+  if (typeof window !== 'undefined') window.__deselectObject?.();
+  paused++;
+  try { s[way](); } finally { paused--; }
+  to.push(s);
+  updateUndoRedoBtns();
+  window.compassViewport?.markDirty?.();
+  return s;
+}
+export const undoLast = () => step(undoStack, redoStack, 'undo');
+export const redoLast = () => step(redoStack, undoStack, 'redo');
+
+const partsOf = link => [link.line, link.arrowHead, ...(link.particles || [])].filter(Boolean);
+
+export function detachLink(link) {
+  const i = links.indexOf(link);
+  if (i > -1) links.splice(i, 1);
+  partsOf(link).forEach(p => scene?.remove(p));
+}
+export function attachLink(link) {
+  if (!links.includes(link)) links.push(link);
+  partsOf(link).forEach(p => scene?.add(p));
+}
+
+// A group is built on, and hidden or shown, with all its parts.
+const collidersOf = o => [o.collider, ...(o.parts || []).flatMap(collidersOf)].filter(Boolean);
+
+function detach(o) {
+  if (typeof window !== 'undefined' && window.__selectedObject === o) window.__deselectObject?.();
+  scene?.remove(o.root);
+  const i = objects.indexOf(o);
+  if (i > -1) objects.splice(i, 1);
+  collidersOf(o).forEach(c => { const ci = placeTargets.indexOf(c); if (ci > -1) placeTargets.splice(ci, 1); });
+  o.video?.pause?.();
+  try { o.sound?.pause?.(); } catch (e) {}
+  o.cutLinks = links.filter(l => l.a === o.id || l.b === o.id);
+  o.cutLinks.forEach(detachLink);
+  if (moveTarget === o) moveTarget = null;
+}
+
+function attach(list) {
+  list.filter(o => !objects.includes(o)).forEach(o => {
+    scene?.add(o.root);
+    o.root.visible = true;
+    objects.push(o);
+    collidersOf(o).forEach(c => { if (!placeTargets.includes(c)) placeTargets.push(c); });
+    o.video?.play?.()?.catch?.(() => {});
+    try { o.sound?.play?.(); } catch (e) {}
+  });
+  // Links last, once both ends are back on the board.
+  list.flatMap(o => o.cutLinks || []).filter(l => [l.a, l.b].every(id => objects.some(x => x.id === id))).forEach(attachLink);
+}
+
+// The file behind a picture or video is only let go once the object can't come back.
+function release(o) {
+  const holds = x => x === o || !!x.parts?.some(holds);
+  if (o._blobUrl && !objects.some(holds)) URL.revokeObjectURL(o._blobUrl);
+  o.parts?.forEach(release);
+}
+
+export { attach as putOn, detach as takeOff };
+
+function removeAll(list) {
+  if (!list.length) return;
+  list.forEach(detach);
+  record({
+    undo: () => attach(list),
+    redo: () => list.forEach(detach),
+    drop: () => list.forEach(release)
+  });
 }
 
 export function removeObj(o) {
-  if (!o) return;
-  if (scene && o.root) {
-    scene.remove(o.root);
-  }
-
-  const i = objects.indexOf(o);
-  if (i > -1) objects.splice(i, 1);
-
-  if (o.collider) {
-    const ci = placeTargets.indexOf(o.collider);
-    if (ci > -1) placeTargets.splice(ci, 1);
-  }
-
-  if (o.video && typeof o.video.pause === 'function') {
-    o.video.pause();
-  }
-  if (o.sound && typeof o.sound.pause === 'function') {
-    try { o.sound.pause(); } catch (e) {}
-  }
-  if (o._blobUrl) {
-    URL.revokeObjectURL(o._blobUrl);
-  }
-
-  for (let k = links.length - 1; k >= 0; k--) {
-    if (links[k].a === o.id || links[k].b === o.id) {
-      if (scene) scene.remove(links[k].line);
-      if (links[k].particles) {
-        links[k].particles.forEach(pt => {
-          if (scene) scene.remove(pt);
-        });
-      }
-      if (links[k].arrowHead && scene) {
-        scene.remove(links[k].arrowHead);
-      }
-      links.splice(k, 1);
-    }
-  }
-
-  if (moveTarget === o) moveTarget = null;
-  updateUndoRedoBtns();
+  if (o && objects.includes(o)) removeAll([o]);
 }
+export const removeObject = removeObj;
+
+export function clearAllObjects() {
+  removeAll([...objects]);
+}
+
+/** Call with where an object was, once it has been moved, turned or resized. */
+export const placeOf = o => ({ position: o.root.position.clone(), quaternion: o.root.quaternion.clone(), scale: o.root.scale.clone() });
+export function recordMove(o, from, moved = () => {}) {
+  const to = placeOf(o);
+  if (from.position.distanceTo(to.position) < 1e-4 && from.quaternion.angleTo(to.quaternion) < 1e-4 && from.scale.distanceTo(to.scale) < 1e-4) return;
+  const put = place => () => {
+    o.root.position.copy(place.position);
+    o.root.quaternion.copy(place.quaternion);
+    o.root.scale.copy(place.scale);
+    moved(o);
+  };
+  record({ undo: put(from), redo: put(to) });
+}
+
+export const undo = undoLast;
+export const redo = redoLast;
+

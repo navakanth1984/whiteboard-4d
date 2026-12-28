@@ -17,8 +17,18 @@ export function ensureAudioListener() {
   return audioListener;
 }
 
+// A blob: link dies with the page, so keep a copy of the picture that can be saved.
+function imageToDataUrl(img) {
+  const scale = Math.min(1, 2048 / Math.max(img.width, img.height));
+  const cvs = document.createElement('canvas');
+  cvs.width = Math.round(img.width * scale);
+  cvs.height = Math.round(img.height * scale);
+  cvs.getContext('2d').drawImage(img, 0, 0, cvs.width, cvs.height);
+  return cvs.toDataURL('image/webp', 0.9);
+}
+
 // ── 3D Physical Image Panel ──────────────────────────────────
-export function addImagePanel(url, pos, ink = '#38bdf8') {
+export function addImagePanel(url, pos, ink = '#38bdf8', onReady) {
   new THREE.TextureLoader().load(url, tex => {
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.magFilter = THREE.LinearFilter;
@@ -66,10 +76,12 @@ export function addImagePanel(url, pos, ink = '#38bdf8') {
 
     const o = register(root, 'image', 'Image Panel', ink);
     o._blobUrl = url;
+    o.savedSrc = url.startsWith('blob:') ? imageToDataUrl(img) : url;
     o.collider = slabMesh;
     placeTargets.push(slabMesh);
+    if (onReady) onReady(o);
     return o;
-  });
+  }, undefined, () => { if (onReady) onReady(null); });
 }
 
 // ── 3D Physical Video Panel ──────────────────────────────────

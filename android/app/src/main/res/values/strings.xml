@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">BLEUUBOARD 4D</string>
+    <string name="app_description">4D Creative Spatial Whiteboard</string>
+    <string name="camera_permission_rationale">BLEUUBOARD needs camera access to place live video and texture snapshots in 3D space.</string>
+    <string name="mic_permission_rationale">BLEUUBOARD needs microphone access for spatial voice notes and hands-free voice commands.</string>
+    <string name="exit_confirm_title">Exit BLEUUBOARD?</string>
+    <string name="exit_confirm_message">Are you sure you want to exit the 4D canvas?</string>
+    <string name="loading">Opening your board…</string>
+    <string name="yes">Yes</string>
+    <string name="cancel">Cancel</string>
+    <string name="file_saved">Saved</string>
+    <string name="file_save_failed">Could not save the file</string>
+</resources>

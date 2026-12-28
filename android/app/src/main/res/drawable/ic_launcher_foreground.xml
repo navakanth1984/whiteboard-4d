@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer Hexagon / Cube Projection -->
+    <path
+        android:strokeColor="#00CCFF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#1500CCFF"
+        android:pathData="M54,24 L80,39 L80,69 L54,84 L28,69 L28,39 Z" />
+
+    <!-- Inner 4D Tesseract Cube -->
+    <path
+        android:strokeColor="#55AAFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#2555AAFF"
+        android:pathData="M54,38 L68,46 L68,62 L54,70 L40,62 L40,46 Z" />
+
+    <!-- 4D Hyper-edges connecting outer and inner vertices -->
+    <path
+        android:strokeColor="#77DDFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M54,24 L54,38 M80,39 L68,46 M80,69 L68,62 M54,84 L54,70 M28,69 L40,62 M28,39 L40,46" />
+
+    <!-- Center Quantum Core -->
+    <path
+        android:fillColor="#00FFFF"
+        android:pathData="M54,51 A3,3 0 1,0 54,57 A3,3 0 1,0 54,51" />
+</vector>

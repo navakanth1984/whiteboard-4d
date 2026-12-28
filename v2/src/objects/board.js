@@ -58,6 +58,20 @@ export const BOARD_STYLES = {
     hasStand: true,
     hasWheels: true,
     isDigital: true
+  },
+  holodeck_earth: {
+    label: 'Holodeck Earth Board',
+    desc: 'Geospatial holographic tactical display with orbital Earth pedestal & telemetry grid',
+    width: 8.0,
+    height: 4.8,
+    boardColor: 0x020817,
+    frameColor: 0x00f0ff,
+    standColor: 0x0a192f,
+    roughness: 0.1,
+    metalness: 0.85,
+    hasStand: true,
+    hasWheels: true,
+    isHolodeck: true
   }
 };
 
@@ -193,8 +207,90 @@ export function addMiniBoard(options = {}) {
     root.add(rightRail);
   }
 
-  // 3. Marker / Chalk Shelf Tray (for Whiteboard, Chalkboard, Smartboard)
-  if (!cfg.isGlass) {
+  // 3. Marker / Chalk Shelf Tray, or the small Earth of the Holodeck board
+  let turning = null;
+  if (cfg.isHolodeck) {
+    // ── Holodeck Tactical Cyber Bezel & Projected Orbital Earth ──
+    const holoArmGeo = new THREE.CylinderGeometry(0.08, 0.12, 1.2, 12);
+    holoArmGeo.rotateX(Math.PI / 3);
+    const holoArmMat = new THREE.MeshStandardMaterial({ color: 0x0f2942, metalness: 0.9, roughness: 0.2 });
+    const holoArm = new THREE.Mesh(holoArmGeo, holoArmMat);
+    holoArm.position.set(0, -cfg.height * 0.45, 0.6);
+    root.add(holoArm);
+
+    // Hologram Emitter Base Disc
+    const emitterGeo = new THREE.CylinderGeometry(0.65, 0.75, 0.12, 24);
+    const emitterMat = new THREE.MeshStandardMaterial({
+      color: 0x00f0ff,
+      emissive: 0x00f0ff,
+      emissiveIntensity: 0.6,
+      roughness: 0.2,
+      metalness: 0.8
+    });
+    const emitter = new THREE.Mesh(emitterGeo, emitterMat);
+    emitter.position.set(0, -cfg.height * 0.2, 1.15);
+    root.add(emitter);
+
+    // 3D Geospatial Earth Holographic Sphere Group
+    const earthGroup = new THREE.Group();
+    earthGroup.position.set(0, 0.3, 1.35);
+    turning = earthGroup;
+    root.add(earthGroup);
+
+    const earthR = 1.15;
+    // Core Earth Dark Sphere
+    const earthCoreMat = new THREE.MeshStandardMaterial({
+      color: 0x020a1a,
+      emissive: 0x003366,
+      emissiveIntensity: 0.35,
+      roughness: 0.3,
+      metalness: 0.5,
+      transparent: true,
+      opacity: 0.92
+    });
+    const earthCore = new THREE.Mesh(new THREE.SphereGeometry(earthR, 32, 32), earthCoreMat);
+    earthGroup.add(earthCore);
+
+    // Wireframe Latitude & Longitude Coordinate Cage
+    const wireGeo = new THREE.WireframeGeometry(new THREE.SphereGeometry(earthR * 1.01, 24, 16));
+    const wireMat = new THREE.LineBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.45 });
+    earthGroup.add(new THREE.LineSegments(wireGeo, wireMat));
+
+    // Glowing Equator Ring (Laser Green)
+    const eqPts = [];
+    for (let i = 0; i <= 64; i++) {
+      const theta = (i / 64) * Math.PI * 2;
+      eqPts.push(new THREE.Vector3(Math.cos(theta) * earthR * 1.02, 0, Math.sin(theta) * earthR * 1.02));
+    }
+    const eqGeo = new THREE.BufferGeometry().setFromPoints(eqPts);
+    earthGroup.add(new THREE.LineLoop(eqGeo, new THREE.LineBasicMaterial({ color: 0x39ff14, transparent: true, opacity: 0.85 })));
+
+    // Outer Atmospheric Fresnel Glow Shell
+    const atmoGeo = new THREE.SphereGeometry(earthR * 1.12, 24, 24);
+    const atmoMat = new THREE.MeshBasicMaterial({
+      color: 0x00f0ff,
+      transparent: true,
+      opacity: 0.18,
+      side: THREE.BackSide,
+      blending: THREE.AdditiveBlending
+    });
+    earthGroup.add(new THREE.Mesh(atmoGeo, atmoMat));
+
+    // Tactical Orbital Telemetry Rings (tilted 23.5 degrees)
+    const orbRingGeo = new THREE.RingGeometry(earthR * 1.25, earthR * 1.28, 48);
+    const orbRingMat = new THREE.MeshBasicMaterial({ color: 0xff007f, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
+    const orbRing = new THREE.Mesh(orbRingGeo, orbRingMat);
+    orbRing.rotation.x = Math.PI / 2 + 0.41; // ~23.5 deg Earth tilt
+    earthGroup.add(orbRing);
+
+    // Tactical Target Reticle on Board Surface
+    const reticleGeo = new THREE.RingGeometry(0.35, 0.38, 32);
+    const reticleMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.8 });
+    const reticle = new THREE.Mesh(reticleGeo, reticleMat);
+    reticle.position.set(0, 0, slabThick * 0.5 + 0.02);
+    root.add(reticle);
+
+  } else if (!cfg.isGlass) {
     const trayGeo = new THREE.BoxGeometry(cfg.width * 0.75, 0.08, 0.32);
     const trayMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.6 });
     const trayMesh = new THREE.Mesh(trayGeo, trayMat);
@@ -292,8 +388,11 @@ export function addMiniBoard(options = {}) {
   const record = register(root, 'mini_board', cfg.label, colorHex);
   record.strokeGroup = strokeGroup;
   record.surfaceMesh = surfaceCollider;
+  // Lets delete and undo remove the surface; otherwise it keeps catching ink unseen.
+  record.collider = surfaceCollider;
   record.boardStyle = styleKey;
   record.isBoard = true;
+  record.turning = turning; // see tickGlobes()
 
   return record;
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { getSceneState } from '../core/scene.js';
 import { ray, m2, setMouse, getHit } from '../core/input.js';
-import { register } from '../core/history.js';
+import { register, record } from '../core/history.js';
 import { smoothPointsCatmullRom, detectDrawnShape, showStrokeActionPopup, assistEnabled } from './assist.js';
 
 export const BRUSHES = {
@@ -115,20 +115,13 @@ export function updateLive() {
   }
 }
 
-export function endStroke(onComplete) {
-  drawing = false;
-  if (drawPts.length < 2) {
-    drawPts = [];
-    return null;
-  }
-
-  const lastPt = drawPts[drawPts.length - 1].clone();
-  const smoothedPts = smoothPointsCatmullRom(drawPts, 0.45);
-  const curve = new THREE.CatmullRomCurve3(smoothedPts);
-  const seg = Math.min(400, Math.max(24, smoothedPts.length * 6));
-  const b = BRUSHES[brushStyle] || BRUSHES.pen;
-  const geo = new THREE.TubeGeometry(curve, seg, b.radius, b.radSeg, false);
-  const col = new THREE.Color(inkColor);
+// Builds the 3D tube for a stroke. Used for new strokes and for reloaded ones.
+function buildStrokeMesh(points, brush, color) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const seg = Math.min(300, Math.max(16, points.length * 4));
+  const b = BRUSHES[brush] || BRUSHES.pen;
+  const geo = new THREE.TubeGeometry(curve, seg, b.radius, b.radSeg || 6, false);
+  const col = new THREE.Color(color);
 
   const mat = new THREE.MeshStandardMaterial({
     color: col,
@@ -141,19 +134,60 @@ export function endStroke(onComplete) {
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = mesh.receiveShadow = true;
+  // Kept so a saved session can rebuild the stroke.
+  mesh.userData.stroke = {
+    points: points.map(p => p.toArray().map(n => +n.toFixed(3))),
+    brush,
+    color
+  };
+  return mesh;
+}
+
+export function meshFromStrokeData({ points, brush, color }) {
+  return buildStrokeMesh(points.map(p => new THREE.Vector3().fromArray(p)), brush, color);
+}
+
+export function registerStroke(mesh, color) {
+  const root = new THREE.Group();
+  root.add(mesh);
+  return register({ root, label: '3D Ink Stroke', type: 'stroke', inkColor: color });
+}
+
+export function endStroke(onComplete) {
+  drawing = false;
+  if (drawPts.length < 2) {
+    drawPts = [];
+    return null;
+  }
+
+  const lastPt = drawPts[drawPts.length - 1].clone();
+  let smoothedPts = smoothPointsCatmullRom(drawPts, 0.45);
+  // Ensure at least 2 distinct points
+  smoothedPts = smoothedPts.filter((pt, idx) => {
+    if (idx === 0) return true;
+    return pt.distanceTo(smoothedPts[idx - 1]) > 0.02;
+  });
+  if (smoothedPts.length < 2) {
+    drawPts = [];
+    return null;
+  }
+  if (smoothedPts.length === 2) {
+    smoothedPts.splice(1, 0, smoothedPts[0].clone().lerp(smoothedPts[1], 0.5));
+  }
+  const mesh = buildStrokeMesh(smoothedPts, brushStyle, inkColor);
 
   let registeredObj = null;
 
   if (activeBoard && activeBoardStrokeGroup) {
     // If drawn on a Mini-Board, attach mesh directly to board's local stroke group
     mesh.position.copy(activeBoard.worldToLocal(new THREE.Vector3()));
-    activeBoardStrokeGroup.add(mesh);
+    const group = activeBoardStrokeGroup;
+    group.add(mesh);
+    record({ undo: () => group.remove(mesh), redo: () => group.add(mesh) });
     registeredObj = { root: mesh, label: 'Board Stroke', type: 'board_stroke' };
   } else {
     // Standard spatial canvas stroke
-    const root = new THREE.Group();
-    root.add(mesh);
-    registeredObj = register({ root, label: '3D Ink Stroke', type: 'stroke', inkColor });
+    registeredObj = registerStroke(mesh, inkColor);
   }
 
   // Compute screen coords & centroid for Writing Assistance AI Popup
