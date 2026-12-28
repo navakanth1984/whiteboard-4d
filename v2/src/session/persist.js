@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { objects, links, clearAllObjects, clearHistory } from '../core/history.js';
+import { objects, links, unloaded, clearAllObjects, clearHistory, forgetMaking, takeOff } from '../core/history.js';
 import { addBlock, addShape, SHAPES } from '../objects/shapes.js';
 import { addText3D, addCursiveText3D, addTextRing } from '../objects/text.js';
 import { addSpatialCard, CARD_PRESETS } from '../objects/models.js';
@@ -135,10 +135,14 @@ const saved = o => ({
 });
 
 export function serializeSession() {
+  const all = [...objects, ...unloaded.objects];
   return {
     v: 2,
-    objects: objects.filter(savedFields).map(saved),
-    links: links.map(l => ({ a: l.a, b: l.b, ink: '#' + (l.lineCol?.getHexString() || '38bdf8') }))
+    objects: [...objects.filter(savedFields).map(saved), ...unloaded.objects],
+    links: [
+      ...links.map(l => ({ a: l.a, b: l.b, ink: '#' + (l.lineCol?.getHexString() || '38bdf8') })),
+      ...unloaded.links.filter(l => all.includes(l.a) && all.includes(l.b)).map(l => ({ ...l, a: l.a.id, b: l.b.id }))
+    ]
   };
 }
 
@@ -157,6 +161,19 @@ function placeAsSaved(o, rec) {
 // Makes one saved object, or nothing if it can't be made. Only what has to wait for a file
 // gives a promise: everything else is in place at once.
 function make(rec) {
+  const already = new Set(objects);
+  const failed = err => { console.error(`A saved ${rec.type} could not be loaded:`, err); return null; };
+  try {
+    const made = build(rec);
+    return made instanceof Promise ? made.catch(failed) : made;
+  } catch (err) {
+    // It may have got as far as the board before it broke.
+    objects.filter(o => !already.has(o)).forEach(o => { forgetMaking(o); takeOff(o); });
+    return failed(err);
+  }
+}
+
+function build(rec) {
   const point = new THREE.Vector3().fromArray(rec.pos || [0, 1, 0]);
   const surf = { point, normal: new THREE.Vector3(0, 1, 0) };
   const place = added => {
@@ -194,24 +211,32 @@ export function copyObject(o, offset) {
   return make(rec);
 }
 
-// Adds the saved objects to the scene. Resolves once pictures have loaded too.
-export async function restoreObjects(data) {
-  const idMap = new Map();
+let keptCount = 0;
 
-  await Promise.all((data.objects || []).map(async rec => {
+/** Adds the saved objects to the scene. Resolves once pictures have loaded too, with how many
+    objects could not be loaded. Those stay in `unloaded`, and so in the board when it is saved. */
+export async function restoreObjects(data) {
+  // Numbers from the file could clash with those of new objects.
+  const mine = (data.objects || []).map(rec => ({ ...rec, id: `kept-${++keptCount}` }));
+  const ends = new Map(mine.map((rec, i) => [data.objects[i].id, rec]));
+  const linked = (data.links || []).filter(l => ends.has(l.a) && ends.has(l.b)).map(l => ({ ...l, a: ends.get(l.a), b: ends.get(l.b) }));
+  unloaded.objects.push(...mine);
+  unloaded.links.push(...linked);
+  const leave = (list, x) => { const i = list.indexOf(x); if (i > -1) list.splice(i, 1); return i > -1; };
+
+  await Promise.all(mine.map(async rec => {
     const made = make(rec);
     const o = made instanceof Promise ? await made : made;
-    if (o) idMap.set(rec.id, o);
+    if (!o) return;
+    leave(unloaded.objects, rec);
+    linked.forEach(l => { if (l.a === rec) l.a = o; if (l.b === rec) l.b = o; });
   }));
 
-  (data.links || []).forEach(lk => {
-    const objA = idMap.get(lk.a);
-    const objB = idMap.get(lk.b);
-    if (objA && objB) {
-      createLink(objA, objB, lk.ink || '#38bdf8');
-    }
+  linked.filter(l => objects.includes(l.a) && objects.includes(l.b)).forEach(l => {
+    if (leave(unloaded.links, l)) createLink(l.a, l.b, l.ink || '#38bdf8');
   });
   clearHistory();
+  return mine.filter(rec => unloaded.objects.includes(rec)).length;
 }
 
 export function loadSessionData(data) {

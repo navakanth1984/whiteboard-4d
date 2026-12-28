@@ -1,5 +1,8 @@
 # Execution Log
 
+## 2026-12-28 (A failed load no longer deletes anything)
+An object, or a part of a group, that could not be loaded was dropped, and autosave then wrote the board without it. Everything in the file now stays in `unloaded` (`v2/src/core/history.js`) until it is on the board, and is saved with it. A group with a part that fails is not shown, but is kept whole. Also fixed: one broken object turned autosave off for the visit, and saving while pictures were loading left them out. Tests: `android/web/test/unloaded.test.mjs`.
+
 ## 2026-12-28 (Earth globe, Earth board, thermal and night vision)
 Brought over from uncommitted work of 2026-09-19 in the main checkout: `telemetry_globe.js` (Utilities, Earth Globe), the Holodeck Earth board, and thermal and night vision (T, N or the Vision button). Only the earthquakes are live (USGS); city rings and flight paths are decoration, and the made-up weather and sensor layers were left out. Globes are saved, undone and dragged like other objects. 107/107 unit tests pass; checked in a desktop browser, including a reload. The globe button is kept out of the Android app until the privacy policy names the USGS. Also fixed: `/v2` without the final slash loaded a broken page.
 

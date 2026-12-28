@@ -201,8 +201,20 @@ export function removeObj(o) {
 }
 export const removeObject = removeObj;
 
+/** What is in the board's file but not on the board: still loading, or it couldn't be loaded.
+    It is saved with the board again, so that a failed load never deletes anything. */
+export const unloaded = { objects: [], links: [] };
+const emptyUnloaded = () => ({ objects: unloaded.objects.splice(0), links: unloaded.links.splice(0) });
+
 export function clearAllObjects() {
-  removeAll([...objects]);
+  const list = [...objects], kept = emptyUnloaded();
+  if (!list.length && !kept.objects.length) return;
+  list.forEach(detach);
+  record({
+    undo: () => { attach(list); unloaded.objects.push(...kept.objects); unloaded.links.push(...kept.links); },
+    redo: () => { list.forEach(detach); emptyUnloaded(); },
+    drop: () => list.forEach(release)
+  });
 }
 
 /** Call with where an object was, once it has been moved, turned or resized. */
