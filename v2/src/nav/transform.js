@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { getSceneState } from '../core/scene.js';
-import { objects, removeObj } from '../core/history.js';
+import { objects, removeObj, placeOf, recordMove } from '../core/history.js';
 import { SASCore, SASCard } from '../agent/interpret.js';
 import { setDraggingObject, syncBodyTransform } from '../physics/rapier_engine.js';
 
@@ -10,6 +10,7 @@ import { refreshLinks } from '../graph/links.js';
 export let transformControl = null;
 export let gizmoHelper = null;
 export let selectedObject = null;
+let movedFrom = null; // where the object being dragged started
 let dropLine = null;
 let floorShadowCircle = null;
 export let gizmoMode = 'translate'; // 'translate', 'rotate', 'scale'
@@ -33,6 +34,15 @@ export function isGizmoHit(raycaster) {
   } catch (e) {
     return false;
   }
+}
+
+function settle(o) {
+  syncBodyTransform(o.id, o.root.position, o.root.quaternion);
+  refreshLinks();
+}
+function finishMove(o) {
+  if (movedFrom) recordMove(o, movedFrom, settle);
+  movedFrom = null;
 }
 
 export function setGizmoMode(mode) {
@@ -62,6 +72,7 @@ export function initTransformSystem() {
   transformControl.addEventListener('dragging-changed', event => {
     if (controls) controls.enabled = !event.value;
     if (event.value && selectedObject) {
+      movedFrom = placeOf(selectedObject);
       setDraggingObject(selectedObject.id);
       const interp = SASCore.interpret(selectedObject);
       if (interp) {
@@ -71,6 +82,7 @@ export function initTransformSystem() {
     } else if (!event.value && selectedObject) {
       syncBodyTransform(selectedObject.id, selectedObject.root.position, selectedObject.root.quaternion);
       setDraggingObject(null);
+      finishMove(selectedObject);
       const interp = SASCore.interpret(selectedObject);
       SASCore.record({ evt: 'drag-end', type: selectedObject.type, frame: interp ? interp.frame : '?', id: selectedObject.id });
     }
@@ -268,6 +280,7 @@ export function startDirectObjectDrag(obj, hitPoint) {
   if (!camera) return;
 
   isDirectDragging = true;
+  movedFrom = placeOf(obj);
   if (typeof window !== 'undefined') window.__isDirectDragging = true;
   if (controls) controls.enabled = false;
   setDraggingObject(obj.id);
@@ -314,6 +327,7 @@ export function endDirectObjectDrag() {
     if (typeof window !== 'undefined') window.__isDirectDragging = false;
     if (selectedObject) {
       syncBodyTransform(selectedObject.id, selectedObject.root.position, selectedObject.root.quaternion);
+      finishMove(selectedObject);
     }
     setDraggingObject(null);
     const { controls } = getSceneState();

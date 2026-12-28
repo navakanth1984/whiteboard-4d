@@ -116,11 +116,28 @@ for (const feature of ['In-World AI Spatial Copilot', '3D Handwriting-to-Typogra
   'VisionOS 3D Orbital Action Menu', 'Real-Time WebRTC Multiplayer']) {
   swap(`the guide entry "${feature}"`, new RegExp(`\\s*<li><b>${feature}</b>.*</li>`), '');
 }
+// Controls that do nothing yet. Take one off this list when it works.
+for (const id of ['btn-motion-toggle', 'btn-share-link', 'btn-audio-rec', 'utils-tab']) {
+  swap(`the button "${id}"`, new RegExp(`\\s*<button[^>]* id="${id}"[\\s\\S]*?</button>`), '');
+}
+for (const id of ['pick-wall', 'pick-floor']) {
+  swap(`the colour "${id}"`, new RegExp(`\\s*<div class="srow"><label for="${id}">.*</div>`), '');
+}
+// Described in the guide, but there is no way to open them.
+for (const feature of ['Interactive Live Code Sandbox', 'Rapier.js 3D Physics Simulation', 'VRM Anime &amp; Cyberpunk Avatars',
+  '360° Holodeck Atmospheres', 'WebXR Spatial VR/AR Mode']) {
+  swap(`the guide entry "${feature}"`, new RegExp(`\\s*<li><b>${feature}</b>.*</li>`), '');
+}
 swap('the guide introduction', / WebRTC Multiplayer,/, '');
 swap('the guide chapter 3 title', /AI Copilot, Vision &amp; 3D OCR/, 'Selection &amp; Hand Tracking');
 swap('the guide chapter 3 dot', /AI Copilot, Hands & 3D OCR/, 'Selection & Hand Tracking');
-swap('the guide chapter 5 title', /WebXR, Multiplayer &amp; Audio/, 'WebXR &amp; Audio');
-swap('the guide chapter 5 dot', /WebXR, Multiplayer & Spatial Audio/, 'WebXR & Spatial Audio');
+swap('the guide chapter 5 title', /WebXR, Multiplayer &amp; Audio/, '3D Audio &amp; Sound');
+swap('the guide chapter 5 dot', /WebXR, Multiplayer & Spatial Audio/, '3D Audio & Sound');
+swap('the guide chapter 2 title', /3D Creation, Splats &amp; Live Code/, '3D Creation, Models &amp; Maps');
+swap('the guide chapter 2 dot', /3D Creation, Splats & Code/, '3D Creation, Models & Maps');
+swap('the guide chapter 4 title', /Physics, Avatars &amp; Holodecks/, 'Avatars');
+swap('the guide chapter 4 dot', /Rapier Physics, Avatars & Holodecks/, 'Avatars');
+swap('physics in the guide introduction', / Real-Time Physics,/, '');
 swap('the end of the guide', /(<button class="guide-skip"[^>]*>.*?<\/button>)/,
   `$1\n    <a id="privacy-link" href="${PRIVACY_POLICY}" style="display:block;padding:14px;text-align:center;font-size:13px;color:#9cc2ff">Privacy policy</a>`);
 fs.writeFileSync(path.join(out, 'index.html'), html);

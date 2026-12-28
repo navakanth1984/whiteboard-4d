@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { getSceneState } from '../core/scene.js';
 import { ray, m2, setMouse, getHit } from '../core/input.js';
-import { register } from '../core/history.js';
+import { register, record } from '../core/history.js';
 import { smoothPointsCatmullRom, detectDrawnShape, showStrokeActionPopup, assistEnabled } from './assist.js';
 
 export const BRUSHES = {
@@ -181,7 +181,9 @@ export function endStroke(onComplete) {
   if (activeBoard && activeBoardStrokeGroup) {
     // If drawn on a Mini-Board, attach mesh directly to board's local stroke group
     mesh.position.copy(activeBoard.worldToLocal(new THREE.Vector3()));
-    activeBoardStrokeGroup.add(mesh);
+    const group = activeBoardStrokeGroup;
+    group.add(mesh);
+    record({ undo: () => group.remove(mesh), redo: () => group.add(mesh) });
     registeredObj = { root: mesh, label: 'Board Stroke', type: 'board_stroke' };
   } else {
     // Standard spatial canvas stroke

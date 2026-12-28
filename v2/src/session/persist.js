@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { objects, links, register, removeObj } from '../core/history.js';
+import { objects, links, clearAllObjects, clearHistory } from '../core/history.js';
 import { addBlock, addShape, SHAPES } from '../objects/shapes.js';
 import { addText3D, addCursiveText3D, addTextRing } from '../objects/text.js';
 import { addSpatialCard, CARD_PRESETS } from '../objects/models.js';
@@ -7,6 +7,7 @@ import { addIconNode, addSticker } from '../objects/stickers.js';
 import { addImagePanel } from '../objects/media.js';
 import { addMiniBoard } from '../objects/board.js';
 import { addGeoMap } from '../objects/geo_map.js';
+import { addModel, toBase64, fromBase64 } from '../objects/model3d.js';
 import { addGraph } from '../objects/graph3d.js';
 import { addSplatObject } from '../objects/splat.js';
 import { create3DCodeCard } from '../objects/code_card.js';
@@ -58,6 +59,12 @@ const KINDS = {
   geo_map: {
     save: o => o.geo && { geo: o.geo },
     load: (rec, surf) => addGeoMap(rec.geo, rec.label, surf.point, rec.color)
+  },
+  model: {
+    // Turned into text once and kept: a model's file never changes.
+    save: o => o.file && { file: { type: o.file.type, data: o.file.data ??= toBase64(o.file.bytes) } },
+    load: (rec, surf) => addModel(fromBase64(rec.file.data), rec.file.type, rec.label, surf.point, rec.color)
+      .catch(err => { console.error('A 3D model could not be loaded:', err); return null; })
   },
   graph: {
     save: o => o.formula && { formula: o.formula },
@@ -115,7 +122,7 @@ export function serializeSession() {
       color: o.color,
       pos: o.root.position.toArray(),
       rot: o.root.rotation.toArray().slice(0, 3),
-      scale: o.userScale || 1,
+      scale: o.root.scale.toArray(),
       ...savedFields(o)
     })),
     links: links.map(l => ({ a: l.a, b: l.b, ink: '#' + (l.lineCol?.getHexString() || '38bdf8') }))
@@ -129,10 +136,9 @@ function placeAsSaved(o, rec) {
     o.basePos.copy(o.root.position);
   }
   if (rec.rot) o.root.rotation.fromArray(rec.rot);
-  if (rec.scale && rec.scale !== 1) {
-    o.userScale = rec.scale;
-    o.root.scale.setScalar(rec.scale);
-  }
+  // Boards saved by older versions hold one number.
+  if (Array.isArray(rec.scale)) o.root.scale.fromArray(rec.scale);
+  else if (rec.scale) o.root.scale.setScalar(rec.scale);
 }
 
 // Adds the saved objects to the scene. Resolves once pictures have loaded too.
@@ -158,10 +164,11 @@ export async function restoreObjects(data) {
       createLink(objA, objB, lk.ink || '#38bdf8');
     }
   });
+  clearHistory();
 }
 
 export function loadSessionData(data) {
-  [...objects].forEach(removeObj);
+  clearAllObjects();
   return restoreObjects(data);
 }
 

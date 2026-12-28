@@ -7,6 +7,10 @@ const FONT_WAIT_MS = 5000;
 
 let lastSaved = null;
 
+// What the board looks like, without the bulk of any 3D model files in it: a model's
+// file never changes, and writing out megabytes every few seconds would make the board stutter.
+const outline = session => JSON.stringify(session, (key, value) => (key === 'data' && typeof value === 'string' ? value.length : value));
+
 // IndexedDB rather than localStorage: a board with pictures passes the 5 MB limit.
 function store(mode, run) {
   return new Promise((resolve, reject) => {
@@ -23,11 +27,12 @@ function store(mode, run) {
 }
 
 export async function saveNow() {
-  const json = JSON.stringify(serializeSession());
-  if (json === lastSaved) return;
+  const session = serializeSession();
+  const look = outline(session);
+  if (look === lastSaved) return;
   try {
-    await store('readwrite', s => s.put(json, 'current'));
-    lastSaved = json;
+    await store('readwrite', s => s.put(JSON.stringify(session), 'current'));
+    lastSaved = look;
   } catch (e) {
     console.error('Autosave failed:', e);
   }

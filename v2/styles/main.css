@@ -1644,3 +1644,16 @@ canvas#pip-canvas {
   background: #38bdf8; color: #020617; font: 700 15px 'Outfit', sans-serif;
 }
 #command-input:focus-visible, #command-box button:focus-visible { outline: 2px solid #f8fafc; outline-offset: 1px; }
+
+/* Nothing to undo or redo yet */
+.tb:disabled { opacity: 0.35; pointer-events: none; }
+
+/* On a phone the toolbar scrolls. Undo stays in reach, above all when Erase is at the far end. */
+@media (max-width: 819px) {
+  #btn-undo, #btn-redo { position: sticky; z-index: 3; background: #0b1428; border-radius: 0; opacity: 1 !important; }
+  /* The shadow hides the tools sliding past in the toolbar's left padding. */
+  #btn-undo { left: 0; border-radius: 0; box-shadow: -24px 0 0 #0b1428; }
+  #btn-redo { left: 46px; border-radius: 0 23px 23px 0; margin-left: -4px; }
+  #btn-undo:disabled > *, #btn-redo:disabled > * { opacity: 0.35; }
+  #btn-undo .tb-ring, #btn-redo .tb-ring { display: none; }
+}

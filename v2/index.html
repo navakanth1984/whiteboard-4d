@@ -160,17 +160,20 @@
 <!-- ════════ TOOL BAR (Professional Spatial Studio) ════════ -->
 <div id="bottombar">
   <button class="tb active" data-mode="nav"     title="Navigate — orbit 3D space, select and transform objects"><span class="material-symbols-outlined tb-icon">explore</span><span class="tb-label">Nav</span></button>
+  <button class="tb"        id="btn-undo" title="Undo (Ctrl+Z)" disabled><span class="material-symbols-outlined tb-icon">undo</span><span class="tb-label">Undo</span></button>
+  <button class="tb"        id="btn-redo" title="Redo (Ctrl+Y)" disabled><span class="material-symbols-outlined tb-icon">redo</span><span class="tb-label">Redo</span></button>
   <button class="tb"        data-mode="draw"    title="Draw 3D spatial ink strokes"><span class="material-symbols-outlined tb-icon" id="draw-icon">draw</span><span class="tb-label">Ink</span></button>
   <button class="tb"        data-mode="text"    title="Place 3D spatial typography"><span class="material-symbols-outlined tb-icon">title</span><span class="tb-label">Text</span></button>
   <button class="tb"        data-mode="icon"    title="Place official Tech & AI architecture nodes"><span class="material-symbols-outlined tb-icon">hub</span><span class="tb-label">Nodes</span></button>
   <button class="tb"        data-mode="card"    title="Place frosted glass spatial card"><span class="material-symbols-outlined tb-icon">dashboard_customize</span><span class="tb-label">Cards</span></button>
   <button class="tb"        data-mode="board"   title="Place 3D lecture whiteboard / chalkboard / cyber glass board"><span class="material-symbols-outlined tb-icon">co_present</span><span class="tb-label">Boards</span></button>
   <button class="tb"        data-mode="splat"   title="Place 3D Gaussian Splat (.spz photorealistic capture)"><span class="material-symbols-outlined tb-icon">grain</span><span class="tb-label">Splat</span></button>
+  <button class="tb"        id="btn-model" title="Insert a 3D model (.glb, .gltf, .obj, .stl)"><span class="material-symbols-outlined tb-icon">deployed_code</span><span class="tb-label">3D Model</span></button>
   <button class="tb"        data-mode="image"   title="Place high-res image panel"><span class="material-symbols-outlined tb-icon">image</span><span class="tb-label">Image</span></button>
   <button class="tb"        data-mode="video"   title="Place video player / live screen share"><span class="material-symbols-outlined tb-icon">videocam</span><span class="tb-label">Video</span></button>
   <button class="tb"        data-mode="audio"   title="Place spatial 3D audio"><span class="material-symbols-outlined tb-icon">volume_up</span><span class="tb-label">Audio</span></button>
   <button class="tb"        data-mode="connect" title="Link objects with glowing signal flow"><span class="material-symbols-outlined tb-icon">timeline</span><span class="tb-label">Flow</span></button>
-  <button class="tb danger" data-mode="erase"   title="Delete an object"><span class="material-symbols-outlined tb-icon">delete</span><span class="tb-label">Erase</span></button>
+  <button class="tb danger" data-mode="erase"   title="Tap ink, a link or an object to erase it"><span class="material-symbols-outlined tb-icon">delete</span><span class="tb-label">Erase</span></button>
   <button class="tb toggle on" id="btn-motion-toggle" role="switch" aria-pressed="true" aria-label="Pause or resume 3D flow animations" title="Pause or resume flow signal animations"><span class="material-symbols-outlined tb-icon">bolt</span><span class="tb-label">Flow Motion</span></button>
   <button class="tb toggle" id="btn-4d" role="switch" aria-pressed="false" aria-label="Toggle 4D temporal timeline scrubber" title="Toggle 4D orbital animation for objects"><span class="material-symbols-outlined tb-icon">schedule</span><span class="tb-label">4D</span></button>
   <button class="tb"        id="btn-guide"      title="Show studio guide"><span class="material-symbols-outlined tb-icon">help_outline</span><span class="tb-label">Guide</span></button>
@@ -419,7 +422,7 @@
 <input type="file" id="img-input" accept="image/*">
 <input type="file" id="video-input" accept="video/*">
 <input type="file" id="audio-input" accept="audio/*">
-<input type="file" id="model-input" accept=".glb,.gltf,.obj,model/gltf-binary,model/gltf+json">
+<input type="file" id="model-input" accept=".glb,.gltf,.obj,.stl,model/gltf-binary,model/gltf+json" style="display:none">
 
 <!-- Webcam picture-in-picture (shown while recording with camera) -->
 <video id="webcam-pip" autoplay muted playsinline></video>
@@ -465,6 +468,7 @@
         <li><b>3D Ink &amp; Extruded Text</b> — Paint glowing 3D tubes in mid-air or place extruded solid typography anywhere.</li>
         <li><b>3D Gaussian Splatting (.SPZ)</b> — Place and manipulate photorealistic 3D point cloud scans with real-time 3D gizmos.</li>
         <li><b>Interactive Live Code Sandbox</b> — Place glass JavaScript terminals in space and execute live code in real time.</li>
+        <li><b>Your 3D Models</b> — <b>3D MODEL</b> in the toolbar places a .glb, .gltf, .obj or .stl file, up to 10 MB, and saves it with your board.</li>
         <li><b>3D Maps</b> — <b>UTILITIES → Import Map</b> turns a GeoJSON file into markers, routes and raised areas. Say or type <i>go to</i> and a place name to fly there.</li>
         <li><b>3D Graphs</b> — <b>UTILITIES → Graph a Formula</b>, then type <i>graph z = sin(x) * cos(y)</i> for a surface or <i>graph y = x^2</i> for a curve.</li>
         <li><b>High-Visibility Flow Links</b> — Connect cards and architecture nodes with thick glowing neon pipelines and animated energy signal pulses.</li>

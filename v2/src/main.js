@@ -134,6 +134,7 @@ import {
 } from './nav/transform.js';
 
 import { initFlight, updateFlight, flyTo, inFront } from './nav/flight.js';
+import { eraseAt, ownerOf } from './nav/erase.js';
 import { initAvatarPickerUI } from './ui/avatar_picker.js';
 import { initHUDSystem, updateHUD } from './ui/hud.js';
 import { initGuideSystem, showGuide } from './ui/guide.js';
@@ -156,6 +157,7 @@ import { initOrbitalMenuSystem, summonOrbitalMenu, dismissOrbitalMenu, updateOrb
 import { initHolomapSystem, updateHolomap, toggleHolomap } from './ui/holomap.js';
 import { initPostprocessing, setBloomEnabled, setBloomStrength } from './fx/postprocessing.js';
 import { initFlipDeckSystem, addFlipDeckCard } from './objects/flip_deck.js';
+import { addModel, tickModels, typeOf, MOST_BYTES } from './objects/model3d.js';
 import { addGeoJSON } from './objects/geo_map.js';
 import { LIMITS as MAP_LIMITS } from './geo/geojson.js';
 import { exportSceneToGLB } from './export/scene_export.js';
@@ -306,6 +308,29 @@ function setupUIUtilities() {
     });
   }
 
+  // Insert a 3D model
+  const btnModel = document.getElementById('btn-model');
+  const modelInput = document.getElementById('model-input');
+  if (btnModel && modelInput) {
+    btnModel.addEventListener('click', () => { setMode('nav'); modelInput.click(); });
+    modelInput.addEventListener('change', async () => {
+      const file = modelInput.files[0];
+      modelInput.value = '';
+      if (!file) return;
+      try {
+        if (file.size > MOST_BYTES) throw new Error('This model is too big. Use a file under 10 MB.');
+        const { position, facing } = inFront(9);
+        position.y = 0;
+        const model = await addModel(new Uint8Array(await file.arrayBuffer()), typeOf(file.name), file.name.replace(/\.[^.]*$/, ''), position);
+        model.root.rotation.y = facing;
+        flyTo(model);
+      } catch (err) {
+        console.error('3D model import failed:', err);
+        alert(err.message);
+      }
+    });
+  }
+
   // 1-Click GLB Export
   const btnExportGLB = document.getElementById('btn-export-glb');
   if (btnExportGLB) {
@@ -416,6 +441,18 @@ function setupUIUtilities() {
       setMode('nav');
     });
   }
+
+  // Undo and redo
+  const history = (go, sound) => { if (go()) playHapticSynth(sound); };
+  document.getElementById('btn-undo')?.addEventListener('click', () => history(undoLast, 'pop'));
+  document.getElementById('btn-redo')?.addEventListener('click', () => history(redoLast, 'pop'));
+  window.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const redo = e.code === 'KeyY' || (e.code === 'KeyZ' && e.shiftKey);
+    if (!redo && e.code !== 'KeyZ') return;
+    e.preventDefault();
+    history(redo ? redoLast : undoLast, 'pop');
+  });
 
   // Guide Re-entry Button
   const btnGuide = document.getElementById('btn-guide');
@@ -554,6 +591,8 @@ setupPointerEvents({
         };
         inp.click();
       }
+    } else if (mode === 'erase') {
+      if (eraseAt(cx, cy)) playHapticSynth('pop');
     } else if (mode === 'text') {
       const hit = getHit(cx, cy);
       const free = hitToFree(hit);
@@ -572,16 +611,7 @@ setupPointerEvents({
       const roots = objects.map(o => o.root).filter(Boolean);
       const hits = ray.intersectObjects(roots, true);
       if (hits.length > 0) {
-        let hitObj = hits[0].object;
-        let clickedObj = objects.find(o => {
-          if (!o.root) return false;
-          if (o.root === hitObj || o.collider === hitObj) return true;
-          let found = false;
-          o.root.traverse(child => {
-            if (child === hitObj) found = true;
-          });
-          return found;
-        });
+        const clickedObj = ownerOf(hits[0].object);
 
         if (clickedObj) {
           // Select object (or keep selected) and initiate direct body drag
@@ -657,6 +687,7 @@ function animate() {
 
   if (controls && povMode === 'orbit') controls.update();
   updateFlight(dt);
+  tickModels(dt);
   updateGamerNav(dt);
   updateHUD(currentMode);
   updateDust(dt);

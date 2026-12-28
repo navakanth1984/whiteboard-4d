@@ -1,5 +1,5 @@
 // Checks a debug build on a running emulator or phone.
-//   node test/device.mjs <path to app-debug.apk> [part of a check's name, to run only that one]
+//   node test/device.mjs <path to app-debug.apk> [pattern, to run only the checks whose names match]
 // Uses only the app's own debug data; it reinstalls the debug app to start clean.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -26,7 +26,7 @@ const focus = () => (tryShell('dumpsys', 'window').match(/mCurrentFocus=.*/) || 
 const results = [];
 const only = process.argv[3];
 const check = async (name, fn) => {
-  if (only && !name.includes(only) && !name.startsWith('starts')) return;
+  if (only && !new RegExp(only).test(name) && !name.startsWith('starts')) return;
   try {
     const detail = await fn();
     results.push(true);
@@ -375,6 +375,78 @@ try {
     await until('the graph', async () => await types() === 'graph', 5000);
     must(await js(`window.__historyProbe.objects[0].formula`) === 'z = sin(x) * cos(y)', 'the wrong formula was plotted');
     await js(`document.getElementById('btn-command').click()`, true);
+  });
+  const press = async sel => {
+    // Android ignores a tap while the toolbar is still scrolling.
+    await js(`document.querySelector('${sel}').scrollIntoView({ block: 'nearest', inline: 'center' })`);
+    await wait(600);
+    const spot = await js(`(() => {
+      const b = document.querySelector('${sel}');
+      const r = b.getBoundingClientRect(), p = [r.x + r.width / 2, r.y + r.height / 2];
+      return !b.disabled && b.contains(document.elementFromPoint(...p)) ? p.map(Math.round) : null;
+    })()`);
+    must(spot, `${sel} is off, covered or off screen`);
+    // No movement: with any, Android takes it for a scroll and presses nothing.
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: spot[0], y: spot[1] }] });
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await wait(500);
+  };
+  await check('Erase, Undo and Redo work by touch', async () => {
+    await emptyBoard('orbit');
+    await wait(1200);
+    await js(`(async () => {
+      const cam = window.__sceneProbe.camera, dir = cam.position.clone();
+      cam.getWorldDirection(dir);
+      const d = new DataTransfer();
+      d.items.add(new File([JSON.stringify({ v: 2, objects: [{ id: 1, type: 'mini_board', boardStyle: 'chalkboard', color: '#38bdf8', strokes: [], pos: cam.position.clone().addScaledVector(dir, 6).toArray() }] })], 'board.json'));
+      const input = document.getElementById('import-input');
+      input.files = d.files;
+      input.dispatchEvent(new Event('change'));
+    })()`);
+    await until('the board', async () => await types() === 'mini_board', 8000);
+    must(await js(`document.getElementById('btn-undo').disabled && document.getElementById('btn-redo').disabled`), 'a board just opened has something to undo');
+    await draw();
+    const ink = () => js(`window.__historyProbe.objects[0]?.strokeGroup.children.length`);
+    must(await ink() === 1, 'test setup: the ink missed the board');
+    await press('[data-mode=erase]');
+    // On the line that was drawn: draw() passes through (90, 330).
+    await swipe(104, 104, 349);
+    must(await ink() === 0, 'erase did not take the ink off the board');
+    must(await types() === 'mini_board', 'erase took the whole board');
+    must(await js(`(() => { const b = document.getElementById('btn-undo'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })()`), 'Undo is out of reach while Erase is in view');
+    await press('#btn-undo');
+    must(await ink() === 1, 'undo did not bring the ink back');
+    await swipe(...(await js('[innerWidth / 2, innerWidth / 2, Math.round(innerHeight / 2) + 40]')).map(Math.round));
+    must(await types() === '', 'erase did not take the board');
+    await press('#btn-undo');
+    must(await types() === 'mini_board' && await ink() === 1, 'undo did not bring the board and its ink back');
+    await press('#btn-redo');
+    must(await types() === '', 'redo did nothing');
+    await js(`document.querySelector('[data-mode=nav]').click()`, true);
+  });
+  await check('inserts a 3D model with the file picker, and keeps it after a restart', async () => {
+    await emptyBoard('tps');
+    const name = 'bleu-rocket.glb';
+    sh('push', path.join(import.meta.dirname, 'rocket.glb'), `/sdcard/Download/${name}`);
+    try {
+      await js(`document.getElementById('btn-model').click()`, true);
+      await until('the file picker', () => /documentsui/i.test(focus()), 30000);
+      await wait(2000);
+      await tapOn(name, n => n.includes(`text="${name}"`));
+      await until('the model', async () => await types() === 'model', 20000);
+    } finally {
+      sh('shell', 'rm', `/sdcard/Download/${name}`);
+    }
+    await wait(6500); // autosave
+    stop();
+    await start();
+    await until('the model to come back', async () => await types() === 'model', 30000);
+    must(await js(`window.__historyProbe.objects[0].label`) === 'bleu-rocket', 'the name was lost');
+  });
+  await check('no control is shown that does nothing', async () => {
+    const shown = await js(`['btn-motion-toggle', 'btn-share-link', 'btn-audio-rec', 'utils-tab', 'pick-wall', 'pick-floor', 'size-hud', 'orbit-panel']
+      .filter(id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none'; }).join(', ')`);
+    must(!shown, shown);
   });
   await check('asks for the microphone when Presentation is tapped', async () => {
     await js(`document.getElementById('btn-rec').click()`, true);

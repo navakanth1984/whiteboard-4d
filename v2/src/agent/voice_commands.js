@@ -8,7 +8,7 @@ import { addMiniBoard } from '../objects/board.js';
 import { addSplatObject } from '../objects/splat.js';
 import { addText3D } from '../objects/text.js';
 import { selectObject, deselectObject, selectedObject, setGizmoMode } from '../nav/transform.js';
-import { clearAllObjects, undo, redo, removeObj, objects } from '../core/history.js';
+import { clearAllObjects, undo, redo, removeObj, placeOf, recordMove, objects } from '../core/history.js';
 import { runNavigation, flyTo, inFront } from '../nav/flight.js';
 import { addGraph } from '../objects/graph3d.js';
 import { setPOVMode, resetNavigation, povMode } from '../nav/gamer_nav.js';
@@ -186,6 +186,7 @@ function runGraph(raw) {
 
 export function parseAndExecuteVoiceCommand(raw) {
   const text = raw.toLowerCase().trim();
+  const target = selectedObject, before = target && placeOf(target);
   let actionTaken = runGraph(raw) || runNavigation(raw);
   const { camera } = getSceneState();
 
@@ -373,6 +374,9 @@ export function parseAndExecuteVoiceCommand(raw) {
     actionTaken = `Unrecognized: "${raw}" (Say "help" for commands)`;
   }
 
+  if (target && target === selectedObject) {
+    recordMove(target, before, o => syncBodyTransform(o.id, o.root.position, o.root.quaternion));
+  }
   showVoiceHUD(raw, actionTaken);
   return { raw, actionTaken };
 }

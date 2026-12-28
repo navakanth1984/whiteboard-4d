@@ -87,9 +87,8 @@ test('items a session cannot hold are counted, not silently dropped', () => {
 
 test('scale survives for objects whose creator returns its own record', async () => {
   app.createFlipDeck(null, V(0, 7, 1));
-  app.objects[0].userScale = 2;
+  app.objects[0].root.scale.setScalar(2);
   await app.persist.loadSessionData(JSON.parse(JSON.stringify(app.persist.serializeSession())));
-  assert.equal(app.objects[0].userScale, 2);
   assert.equal(app.objects[0].root.scale.x, 2);
 });
 

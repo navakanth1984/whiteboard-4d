@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { getSceneState } from '../core/scene.js';
-import { objects, links } from '../core/history.js';
+import { objects, links, record, attachLink, detachLink } from '../core/history.js';
 
 export let flowMotionEnabled = true;
 
@@ -95,6 +95,7 @@ export function createLink(a, b, ink = '#38bdf8') {
   };
 
   links.push(link);
+  record({ undo: () => detachLink(link), redo: () => attachLink(link) });
   return link;
 }
 
