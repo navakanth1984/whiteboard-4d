@@ -8,6 +8,7 @@ import { SPLAT_PRESETS, curSplat, setCurSplat, loadSplatFile } from '../objects/
 import { setBrushStyle, setInkColor } from '../draw/strokes.js';
 import { povMode } from '../nav/gamer_nav.js';
 import { selectObject, deselectObject } from '../nav/transform.js';
+import { hideStrokeActionPopup } from '../draw/assist.js';
 
 export let currentMode = 'nav';
 if (typeof window !== 'undefined') {
@@ -192,6 +193,8 @@ export function buildSplatPalette() {
 
 export function setMode(mode) {
   currentMode = mode;
+  // Its buttons sit over the drawing, so the next tool's first tap would press them.
+  hideStrokeActionPopup();
   if (typeof window !== 'undefined') {
     window.__currentMode = mode;
   }

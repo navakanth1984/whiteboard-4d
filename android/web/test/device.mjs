@@ -96,13 +96,17 @@ const tapOn = async (what, isIt) => {
 const back = async () => { sh('shell', 'input', 'keyevent', '4'); await wait(1500); };
 
 // A device that has just started is too busy to test: installs fail and launches time out.
-await until('the device to settle after starting', async () => {
+const settle = after => until(`the device to settle after ${after}`, async () => {
   const load = parseFloat(tryShell('cat', '/proc/loadavg'));
   if (load < 4) return true;
   await wait(5000);
 }, 300000);
+await settle('starting');
 tryShell('pm', 'uninstall', PKG);
 sh('install', process.argv[2]);
+// Installing makes it busy again, and Android then kills the app for starting too slowly.
+await wait(10000);
+await settle('installing');
 // First launch is offline, so nothing can come from an earlier cache.
 sh('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable');
 try {
@@ -410,6 +414,7 @@ try {
     must(await ink() === 1, 'test setup: the ink missed the board');
     await press('[data-mode=erase]');
     // On the line that was drawn: draw() passes through (90, 330).
+    must(await js(`document.elementFromPoint(104, 349).id`) === 'c', 'something covers the ink while Erase is on');
     await swipe(104, 104, 349);
     must(await ink() === 0, 'erase did not take the ink off the board');
     must(await types() === 'mini_board', 'erase took the whole board');
