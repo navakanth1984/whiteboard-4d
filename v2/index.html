@@ -63,7 +63,8 @@
   </button>
 
   <!-- Autonomous AI Copilot Toggle -->
-  <button id="btn-copilot" class="tb-avatar-btn" title="Toggle In-World AI Copilot Voice Directives">
+  <!-- Hidden on the web too, for now. See android/web/no-copilot.js. -->
+  <button id="btn-copilot" hidden style="display:none" class="tb-avatar-btn" title="Toggle In-World AI Copilot Voice Directives">
     <span class="material-symbols-outlined">psychology</span>
     <span id="copilot-voice-lbl">COPILOT</span>
     <span class="avatar-status-dot" id="copilot-status-dot" style="background:#64748b;"></span>
@@ -450,7 +451,7 @@
     <div class="guide-dots">
       <span class="gdot active" title="Chapter 1: Spatial Canvas & Locomotion"></span>
       <span class="gdot" title="Chapter 2: 3D Creation, Splats & Code"></span>
-      <span class="gdot" title="Chapter 3: AI Copilot, Hands & 3D OCR"></span>
+      <span class="gdot" title="Chapter 3: Selection, Hands & 3D OCR"></span>
       <span class="gdot" title="Chapter 4: Rapier Physics, Avatars & Holodecks"></span>
       <span class="gdot" title="Chapter 5: WebXR, Multiplayer & Spatial Audio"></span>
       <span class="gdot" title="Chapter 6: 4D Time-Travel & 1-Click GLB Export"></span>
@@ -490,14 +491,13 @@
       </ul>
     </div>
 
-    <!-- Chapter 3 — AI Copilot, Hand Tracking & 3D OCR -->
+    <!-- Chapter 3 — Selection, Hand Tracking & 3D OCR -->
     <div class="gstep" id="gstep-2">
       <div class="gstep-icon">🤖</div>
-      <h2>AI Copilot, Vision &amp; 3D OCR</h2>
+      <h2>Selection, Vision &amp; 3D OCR</h2>
       <ul class="glist">
         <li><b>Object Selection &amp; Deselection</b> — In NAV mode, click an object to attach 3D transform gizmos; click the same object again to deselect it.</li>
         <li><b>WebCam &amp; Mobile Hand Tracking</b> — Enable <b>HAND TRACK</b> to pinch-to-draw and pinch-to-grab objects using Google MediaPipe.</li>
-        <li><b>In-World AI Spatial Copilot</b> — Toggle <b>COPILOT</b> for an autonomous 3D companion drone with voice and layout intelligence.</li>
         <li><b>3D Handwriting-to-Typography OCR</b> — Draw rough sketches or text, then click <b>3D OCR</b> to convert them to clean 3D typography.</li>
         <li><b>VisionOS 3D Orbital Action Menu</b> — Select any object to open a floating 6-action radial menu (Duplicate, Toss, Connect, Tint, OCR, Dissolve).</li>
       </ul>

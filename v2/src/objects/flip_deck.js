@@ -17,7 +17,7 @@ export function initFlipDeckSystem() {
  */
 export function createFlipDeck(pages = null, position = null) {
   const defaultPages = pages || [
-    { title: 'BLEUUBOARD 4D', body: 'Next-Gen Spatial Collaboration Studio\n\n- Real-Time 3D Canvas\n- Gaussian Splatting\n- AI In-World Copilot', bg: '#0f172a' },
+    { title: 'BLEUUBOARD 4D', body: 'Next-Gen Spatial Collaboration Studio\n\n- Real-Time 3D Canvas\n- Gaussian Splatting', bg: '#0f172a' },
     { title: 'SPATIAL ARCHITECTURE', body: 'Universal Kinematics & Physics\n\n- Rapier.js 3D Physics\n- VRM Humanoid Avatars\n- WebXR 6DoF Controllers', bg: '#1e1b4b' },
     { title: 'LIVE MULTIPLAYER', body: 'Mesh P2P WebRTC Sync\n\n- 20Hz Transform Broadcast\n- 3D Positional Audio Cones\n- 1-Click Sector Teleport', bg: '#064e3b' }
   ];

@@ -57,8 +57,7 @@ fs.cpSync(path.join(v2, 'assets'), path.join(out, 'assets'), {
 });
 
 const swapUrls = text => Object.entries(LOCAL_FILES)
-  .reduce((t, [url, [, to]]) => t.replaceAll(url, to), text)
-  .replaceAll('\\n- AI In-World Copilot', ''); // sample text on a new flip deck
+  .reduce((t, [url, [, to]]) => t.replaceAll(url, to), text);
 Object.values(LOCAL_FILES).forEach(([from, to]) => put(from, to));
 
 await build({
@@ -111,8 +110,8 @@ for (const [url, from] of Object.entries(SCRIPTS)) {
 }
 
 // Features this app does not have must not be offered or described in it.
-swap('the Copilot button', /\s*<!-- Autonomous AI Copilot Toggle -->\s*<button id="btn-copilot"[\s\S]*?<\/button>/, '');
-for (const feature of ['In-World AI Spatial Copilot', '3D Handwriting-to-Typography OCR',
+swap('the Copilot button', /\s*<!-- Autonomous AI Copilot Toggle -->\s*<!--[^>]*-->\s*<button id="btn-copilot"[\s\S]*?<\/button>/, '');
+for (const feature of ['3D Handwriting-to-Typography OCR',
   'VisionOS 3D Orbital Action Menu', 'Real-Time WebRTC Multiplayer']) {
   swap(`the guide entry "${feature}"`, new RegExp(`\\s*<li><b>${feature}</b>.*</li>`), '');
 }
@@ -131,8 +130,8 @@ for (const feature of ['Interactive Live Code Sandbox', 'Rapier.js 3D Physics Si
   swap(`the guide entry "${feature}"`, new RegExp(`\\s*<li><b>${feature}</b>.*</li>`), '');
 }
 swap('the guide introduction', / WebRTC Multiplayer,/, '');
-swap('the guide chapter 3 title', /AI Copilot, Vision &amp; 3D OCR/, 'Selection &amp; Hand Tracking');
-swap('the guide chapter 3 dot', /AI Copilot, Hands & 3D OCR/, 'Selection & Hand Tracking');
+swap('the guide chapter 3 title', /Selection, Vision &amp; 3D OCR/, 'Selection &amp; Hand Tracking');
+swap('the guide chapter 3 dot', /Selection, Hands & 3D OCR/, 'Selection & Hand Tracking');
 swap('the guide chapter 5 title', /WebXR, Multiplayer &amp; Audio/, '3D Audio &amp; Sound');
 swap('the guide chapter 5 dot', /WebXR, Multiplayer & Spatial Audio/, '3D Audio & Sound');
 swap('the guide chapter 2 title', /3D Creation, Splats &amp; Live Code/, '3D Creation, Models &amp; Maps');
