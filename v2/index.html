@@ -36,6 +36,7 @@
 <!-- ════════ TOP BAR ════════ -->
 <div id="topbar">
   <div class="tb-logo"><span>⬡</span><div>BLEUUBOARD<em>4D Spatial Studio · <span style="color:#f90;letter-spacing:1px;">ALPHA</span></em></div></div>
+  <div class="tb-scroll">
 
   <!-- Real-Time 3D Spatial Telemetry & Radar -->
   <div class="tb-telemetry">
@@ -83,6 +84,7 @@
     <div class="cpick" title="Board background colour"><label for="pick-bg">Board BG</label><input type="color" id="pick-bg" value="#00000d"></div>
   </div>
   <div class="tb-hud" id="hud-desktop">NAV · 0 objects</div>
+  </div>
 </div>
 
 <!-- Floating Real-Time Voice Command HUD -->
@@ -425,6 +427,10 @@
 <div id="mode-tip"></div>
 <div id="conn-banner">Click first object → then second to connect</div>
 <div id="hud">NAV · 0 objects</div>
+<div id="controls-hint" role="note" aria-label="Controls hint">
+  <span class="ch-text">1 finger: look · Pinch: zoom · D-pad: move · Tap tool to place</span>
+  <button type="button" id="controls-hint-toggle" aria-label="Toggle controls hint" aria-expanded="true" title="Controls">?</button>
+</div>
 <div id="tip"></div>
 <div id="toast"></div>
 

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
@@ -68,4 +69,38 @@ test('another website cannot read it by pointing its own name at this computer',
 test('a broken address gets an answer and does not stop the server', async () => {
   for (const path of ['/%ff', '/%', '/v2/%00']) assert.equal((await ask(path)).status, 400, path);
   assert.equal((await ask('/')).status, 200);
+});
+
+test('PORT env var overrides the default listening port when run directly', async t => {
+  const probe = net.createServer();
+  await new Promise(done => probe.listen(0, '127.0.0.1', done));
+  const customPort = probe.address().port;
+  await new Promise(done => probe.close(done));
+
+  const serverPath = fileURLToPath(new URL('../../../server.cjs', import.meta.url));
+  const child = spawn(process.execPath, [serverPath], {
+    env: { ...process.env, PORT: String(customPort) },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(() => { if (!child.killed) child.kill(); });
+
+  const line = await new Promise((done, fail) => {
+    let out = '';
+    const timer = setTimeout(() => fail(new Error(`Server did not listen on ${customPort}; output: ${out}`)), 3000);
+    child.stdout.on('data', d => {
+      out += d.toString();
+      if (out.includes(`127.0.0.1:${customPort}`)) {
+        clearTimeout(timer);
+        done(out);
+      }
+    });
+    child.on('exit', code => {
+      clearTimeout(timer);
+      fail(new Error(`Server exited early with code ${code}; output: ${out}`));
+    });
+  });
+
+  assert.ok(line.includes(`http://127.0.0.1:${customPort}/`));
+  const res = await fetch(`http://127.0.0.1:${customPort}/`);
+  assert.equal(res.status, 200);
 });
