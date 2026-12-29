@@ -65,9 +65,9 @@ canvas#c{position:fixed;inset:0;touch-action:none;display:block;}
   display: flex;
   align-items: center;
   gap: 4px;
-  background: rgba(2, 6, 23, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
+  background: linear-gradient(160deg, var(--hud-glass-bg-1), var(--hud-glass-bg-2));
+  border: 1px solid var(--hud-edge);
+  box-shadow: 0 0 14px var(--hud-glow);
   padding: 3px 5px;
   backdrop-filter: blur(20px);
 }
@@ -82,16 +82,16 @@ canvas#c{position:fixed;inset:0;touch-action:none;display:block;}
   font-size: 11px;
   font-weight: 700;
   padding: 4px 10px;
-  border-radius: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 .pov-btn span.material-symbols-outlined { font-size: 16px; }
 .pov-btn:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.08); }
 .pov-btn.active {
-  background: linear-gradient(135deg, #38bdf8, #818cf8);
-  color: #020617;
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+  background: var(--hud-glass-bg-1);
+  color: var(--hud-accent);
+  border: 1px solid var(--hud-accent);
+  box-shadow: 0 0 14px var(--hud-accent-glow);
 }
 
 /* 3D Realtime Telemetry */
@@ -571,12 +571,12 @@ input[type=color]:hover{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(2, 6, 23, 0.82);
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: linear-gradient(160deg, var(--hud-glass-bg-1), var(--hud-glass-bg-2));
+  border: 1px solid var(--hud-edge);
   border-radius: 22px;
   padding: 6px;
   backdrop-filter: blur(24px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(56, 189, 248, 0.15);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px var(--hud-glow);
   user-select: none;
   touch-action: none;
   transition: transform 0.2s ease, opacity 0.2s ease;
@@ -603,15 +603,15 @@ input[type=color]:hover{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #38bdf8;
+  color: var(--hud-accent);
   pointer-events: none;
 }
 .dpad-center-core .material-symbols-outlined { font-size: 15px; }
 .dpad-btn {
   width: 30px;
   height: 30px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--hud-glass-bg-2);
+  border: 1px solid var(--hud-edge);
   border-radius: 8px;
   color: #cbd5e1;
   display: flex;
@@ -622,8 +622,9 @@ input[type=color]:hover{border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248
   touch-action: none;
 }
 .dpad-btn:hover, .dpad-btn:active {
-  background: rgba(56, 189, 248, 0.3);
-  border-color: #38bdf8;
+  background: var(--hud-glass-bg-1);
+  border: 1px solid var(--hud-accent);
+  box-shadow: 0 0 14px var(--hud-accent-glow);
   color: #fff;
   transform: scale(1.08);
 }
