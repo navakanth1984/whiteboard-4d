@@ -19,8 +19,23 @@ const MIME_TYPES = {
   '.wasm': 'application/wasm'
 };
 
-http.createServer((req, res) => {
-  const urlPath = req.url.split('?')[0]; // strip query string before comparing/joining
+// Only the two apps are handed out, never the rest of this folder or computer.
+const APPS = ['v2', 'classic'].map(dir => path.join(__dirname, dir) + path.sep);
+// A website could point its own name at this computer to read from here, so other names are refused.
+const OWN_NAME = /^(localhost|127\.0\.0\.1)(:\d+)?$/i;
+
+const server = http.createServer((req, res) => {
+  const refuse = (code, text) => { res.writeHead(code); res.end(`${code} ${text}`); };
+  if (!OWN_NAME.test(req.headers.host || '')) return refuse(403, 'Forbidden');
+
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent(req.url.split('?')[0]); // strip query string before comparing/joining
+  } catch {
+    return refuse(400, 'Bad Request');
+  }
+  if (urlPath.includes('\0')) return refuse(400, 'Bad Request');
+
   // Same addresses as vercel.json: the app at /, the classic app at /classic/.
   let normalizedPath = urlPath.replace(/^\/(src|styles|assets)\//, '/v2/$1/');
   if (normalizedPath === '/classic' || normalizedPath === '/classic/') normalizedPath = 'classic/index.html';
@@ -28,6 +43,7 @@ http.createServer((req, res) => {
     normalizedPath = 'v2/index.html';
   }
   let filePath = path.join(__dirname, normalizedPath);
+  if (!APPS.some(dir => filePath.startsWith(dir))) return refuse(404, 'Not Found');
   let extname = path.extname(filePath);
 
   fs.readFile(filePath, (err, content) => {
@@ -44,6 +60,12 @@ http.createServer((req, res) => {
       res.end(content, 'utf-8');
     }
   });
-}).listen(PORT, '127.0.0.1', () => {
-  console.log(`Server running at http://127.0.0.1:${PORT}/`);
 });
+
+if (require.main === module) {
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`Server running at http://127.0.0.1:${PORT}/`);
+  });
+}
+
+module.exports = { server };
