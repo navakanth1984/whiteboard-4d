@@ -79,7 +79,7 @@ export function initShareHub(open) {
     const { camera, scene } = getSceneState();
     const back = scene.background?.isColor ? `#${scene.background.getHexString()}` : undefined;
     download(new Blob([svgOf(objects, camera, innerWidth, innerHeight, back)], { type: 'image/svg+xml' }), 'bleuboard-drawing.svg');
-    say('Drawing saved. Pictures and 3D scans are not in it.');
+    say('Drawing saved. Pictures and cards come out as plain panels, and 3D scans are left out.');
   });
 }
 
