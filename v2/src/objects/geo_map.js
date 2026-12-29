@@ -1,5 +1,6 @@
 // v2/src/objects/geo_map.js — A GeoJSON map as a 3D object: markers, glowing routes, raised areas.
 import * as THREE from 'three';
+import { inColour } from '../core/textures.js';
 import { register } from '../core/history.js';
 import { placeTargets } from '../core/scene.js';
 import { readGeoJSON, fitMap, simplify } from '../geo/geojson.js';
@@ -23,7 +24,7 @@ export function nameTag(name) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(name, canvas.width / 2, canvas.height / 2 + 2, canvas.width - 24);
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = inColour(new THREE.CanvasTexture(canvas));
   texture.minFilter = THREE.LinearFilter;
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
   tag.scale.set(canvas.width / canvas.height * 0.5, 0.5, 1);

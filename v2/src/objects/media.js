@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { register } from '../core/history.js';
 import { getSceneState, placeTargets } from '../core/scene.js';
+import { inColour } from '../core/textures.js';
 
 let audioListener = null;
 
@@ -33,6 +34,7 @@ export function addImagePanel(url, pos, ink = '#38bdf8', onReady) {
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.magFilter = THREE.LinearFilter;
     tex.generateMipmaps = true;
+    inColour(tex);
 
     const img = tex.image;
     const ar = (img.width && img.height) ? (img.width / img.height) : (16 / 9);
@@ -90,7 +92,7 @@ export function makeVideoPanel(vid, pos, hex = '#38bdf8', baseW = 7.5) {
   const w = baseW;
   const h = w / ar;
 
-  const tex = new THREE.VideoTexture(vid);
+  const tex = inColour(new THREE.VideoTexture(vid));
   tex.minFilter = THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;
 

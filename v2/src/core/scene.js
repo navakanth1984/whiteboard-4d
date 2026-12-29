@@ -4,9 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FLIRThermalShader, NVGNightVisionShader } from '../fx/sensor_shaders.js';
 import { getDeviceBudget } from './device_tier.js';
+import { softTop } from './tone.js';
 
 export const HOME_POS = new THREE.Vector3(0, 11, 24);
 export const HOME_TGT = new THREE.Vector3(0, 11, -9);
@@ -55,6 +58,7 @@ export function initScene(canvasEl) {
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    softTop(renderer);
   } catch (e) {
     console.warn('WebGL fallback in initScene', e);
     renderer = { render: () => {}, setSize: () => {}, shadowMap: { enabled: false, type: null } };
@@ -80,7 +84,13 @@ export function initScene(canvasEl) {
   // Postprocessing (Composer / Bloom / Outline)
   if (renderer instanceof THREE.WebGLRenderer) {
     try {
-      composer = new EffectComposer(renderer);
+      // Drawing for the effects skips the canvas's own smoothing of edges, so it is asked for here.
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+      composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, {
+        type: THREE.HalfFloatType, samples: getDeviceBudget().tier === 'desktop' ? 4 : 0
+      }));
+      composer.setPixelRatio(renderer.getPixelRatio());
+      composer.setSize(window.innerWidth, window.innerHeight);
       composer.addPass(new RenderPass(scene, camera));
 
       outlinePass = new OutlinePass(new THREE.Vector2(window.innerWidth, window.innerHeight), scene, camera);
@@ -95,11 +105,12 @@ export function initScene(canvasEl) {
 
       bloomPass = new UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight),
-        0.75,
-        0.65,
-        0.55
+        0.18,
+        0.4,
+        1 // only what shines brighter than white paper: photos and models must not glow
       );
       composer.addPass(bloomPass);
+      composer.addPass(new OutputPass()); // turns light into screen colours
 
       for (const [look, shader] of [['thermal', FLIRThermalShader], ['night', NVGNightVisionShader]]) {
         lookPasses[look] = new ShaderPass(shader);
@@ -116,7 +127,7 @@ export function initScene(canvasEl) {
   ambient = new THREE.AmbientLight(0x0f172a, 3.2);
   scene.add(ambient);
 
-  sun = new THREE.DirectionalLight(0xffffff, 2.8);
+  sun = new THREE.DirectionalLight(0xffffff, 1.8);
   sun.position.set(20, 35, 20);
   sun.castShadow = true;
   sun.target.position.copy(HOME_TGT);
@@ -128,6 +139,14 @@ export function initScene(canvasEl) {
   sun.shadow.bias = -0.0005;
   scene.add(sun);
 
+  // A plain white studio to reflect. Metal has no look of its own and would be black without it.
+  if (renderer instanceof THREE.WebGLRenderer) {
+    const maker = new THREE.PMREMGenerator(renderer);
+    scene.environment = maker.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.35;
+    maker.dispose();
+  }
+
   // Key Rim Lighting (Electric Cyan & Neon Violet)
   const rimCyan = new THREE.PointLight(0x38bdf8, 3.5, 120);
   rimCyan.position.set(-18, 16, 8);
@@ -138,11 +157,11 @@ export function initScene(canvasEl) {
   scene.add(rimViolet);
 
   // Surfaces
-  // Studio Cyber Grid & Floor
+  // Studio Cyber Grid & Floor. Lambert: the room stays dark and doesn't reflect the white studio.
   placeTargets = [];
   const floorGeo = new THREE.PlaneGeometry(200, 200);
   floorGeo.rotateX(-Math.PI / 2);
-  floor = new THREE.Mesh(floorGeo, new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.85, metalness: 0.2 }));
+  floor = new THREE.Mesh(floorGeo, new THREE.MeshLambertMaterial({ color: 0x050a1c }));
   floor.receiveShadow = true;
   floor.name = 'floor';
   scene.add(floor);
@@ -154,7 +173,7 @@ export function initScene(canvasEl) {
   scene.add(grid);
 
   const wallGeo = new THREE.PlaneGeometry(60, 30);
-  wall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9, transparent: true, opacity: 0.45, side: THREE.FrontSide }));
+  wall = new THREE.Mesh(wallGeo, new THREE.MeshLambertMaterial({ color: 0x0a1430, transparent: true, opacity: 0.45, side: THREE.FrontSide }));
   wall.position.set(0, 15, -12);
   wall.name = 'wall';
   wall.receiveShadow = true;
