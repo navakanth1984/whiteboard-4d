@@ -3041,6 +3041,8 @@ const SASCore=(()=>{
 const SASCard=(()=>{
   const el=document.getElementById('sas-card');
   let lastIntent='';
+  // Names can come from a link or file someone else made, so they are never treated as HTML.
+  const plain = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   function semanticRelationship(p, ref, label){
     const dx = p.x - ref.x;
     const dy = p.y - ref.y;
@@ -3068,7 +3070,7 @@ const SASCard=(()=>{
     let ref=nearestRef(o);
     let html=`<div class="sas-intent${interp.intent!==lastIntent?' flip':''}">${interp.intent}</div>`;
     
-    let refLabel = ref ? ref.label : 'Workspace Center';
+    let refLabel = plain(ref ? ref.label : 'Workspace Center');
     let refPos = ref ? ref.root.position : new THREE.Vector3(0, 0.5, 0);
     
     html+=`<div class="sas-dim">Relation</div><div>${semanticRelationship(o.root.position, refPos, refLabel)}</div>`;
@@ -3081,7 +3083,7 @@ const SASCard=(()=>{
     el.innerHTML=html; el.classList.add('show'); lastIntent=interp.intent;
   }
   function hover(o){ // progressive disclosure: rest state shows only the name
-    el.innerHTML=`<div class="sas-intent${'Hover'!==lastIntent?' flip':''}"><span class="sas-ref">${o.label}</span></div>`;
+    el.innerHTML=`<div class="sas-intent${'Hover'!==lastIntent?' flip':''}"><span class="sas-ref">${plain(o.label)}</span></div>`;
     el.classList.add('show'); lastIntent='Hover';
   }
   function depth(){ // wheel push/pull announcement
@@ -3089,7 +3091,7 @@ const SASCard=(()=>{
     el.classList.add('show'); lastIntent='Depth';
   }
   function note(msg){ // transparent learning: say what was remembered
-    el.innerHTML=`<div class="sas-intent flip">Remembered</div><div>${msg}</div>`;
+    el.innerHTML=`<div class="sas-intent flip">Remembered</div><div>${plain(msg)}</div>`;
     el.classList.add('show'); lastIntent='Note';
     clearTimeout(el._t); el._t=setTimeout(hide,2200);
   }
