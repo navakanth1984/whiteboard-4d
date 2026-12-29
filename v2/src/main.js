@@ -782,3 +782,12 @@ animate();
 if (isSharedLink()) openShared(); else initAutosave();
 // A link pasted into the same tab changes only the end of the address, which loads nothing by itself.
 window.addEventListener('hashchange', () => { if (/^#[bs]=/.test(location.hash)) location.reload(); });
+
+const controlsHint = document.getElementById('controls-hint');
+const controlsHintBtn = document.getElementById('controls-hint-toggle');
+if (controlsHint && controlsHintBtn) {
+  controlsHintBtn.addEventListener('click', () => {
+    const collapsed = controlsHint.classList.toggle('collapsed');
+    controlsHintBtn.setAttribute('aria-expanded', String(!collapsed));
+  });
+}
