@@ -3090,8 +3090,8 @@ const SASCard=(()=>{
     el.innerHTML=`<div class="sas-intent flip">Moving Closer / Farther</div><div class="sas-dim">Scroll to adjust depth</div>`;
     el.classList.add('show'); lastIntent='Depth';
   }
-  function note(msg){ // transparent learning: say what was remembered
-    el.innerHTML=`<div class="sas-intent flip">Remembered</div><div>${plain(msg)}</div>`;
+  function note(name, msg){ // transparent learning: say what was remembered
+    el.innerHTML=`<div class="sas-intent flip">Remembered</div><div><span class="sas-ref">${plain(name)}</span> ${plain(msg)}</div>`;
     el.classList.add('show'); lastIntent='Note';
     clearTimeout(el._t); el._t=setTimeout(hide,2200);
   }
@@ -3437,7 +3437,7 @@ function onUp(cx,cy){
     updateSnapPreview(null, null);
     // Memory hook: an override held through release becomes this object's preference
     if(curInterp&&curInterp.override&&SASCore.remember(moveTarget,curInterp.frame)){
-      SASCard.note(`<span class="sas-ref">${moveTarget.label}</span> now ${curInterp.frame==='ground'?'stays on the floor':'follows the screen'}.`);
+      SASCard.note(moveTarget.label, `now ${curInterp.frame==='ground'?'stays on the floor':'follows the screen'}.`);
       SASCore.record({evt:'remember',type:moveTarget.type,frame:curInterp.frame});
     } else SASCard.hide();
     SASCore.record({evt:'drag-end',type:moveTarget.type,frame:curInterp?curInterp.frame:'?'});
