@@ -33,3 +33,6 @@ export { eraseAt, ownerOf } from '../../../v2/src/nav/erase.js';
 export { createLink } from '../../../v2/src/graph/links.js';
 export { startDirectObjectDrag, updateDirectObjectDrag, endDirectObjectDrag } from '../../../v2/src/nav/transform.js';
 export { addModel, tickModels, toBase64, fromBase64 } from '../../../v2/src/objects/model3d.js';
+export * as share from '../../../v2/src/export/share.js';
+export { svgOf } from '../../../v2/src/export/picture.js';
+export { SASCard } from '../../../v2/src/agent/interpret.js';

@@ -86,6 +86,7 @@ import {
   saveSessionToDownload
 } from './session/persist.js';
 import { initAutosave } from './session/autosave.js';
+import { initShareHub, isSharedLink, openShared, viewing } from './ui/share_hub.js';
 
 import {
   startRecording,
@@ -445,22 +446,10 @@ function setupUIUtilities() {
     });
   }
 
-  // Share & Export Hub Modal
-  const btnShareLink = document.getElementById('btn-share-link');
-  const exportHubModal = document.getElementById('export-hub-modal');
-  const exportHubClose = document.getElementById('export-hub-close');
-  if (btnShareLink && exportHubModal) {
-    btnShareLink.addEventListener('click', () => {
-      exportHubModal.style.display = 'flex';
-      playHapticSynth('pop');
-      if (utilsDrawer) utilsDrawer.classList.remove('show');
-    });
-  }
-  if (exportHubClose && exportHubModal) {
-    exportHubClose.addEventListener('click', () => {
-      exportHubModal.style.display = 'none';
-    });
-  }
+  initShareHub(() => {
+    playHapticSynth('pop');
+    if (utilsDrawer) utilsDrawer.classList.remove('show');
+  });
 
   // Palette Close Button
   const palClose = document.getElementById('pal-close');
@@ -503,6 +492,7 @@ let pendingLinkSource = null;
 
 setupPointerEvents({
   onDown: (cx, cy, e) => {
+    if (viewing) return handlePointerDown(e || { clientX: cx, clientY: cy, button: 0 });
     const mode = getCurrentMode();
     const ink = document.getElementById('pick-ink')?.value || '#00ccff';
 
@@ -788,4 +778,7 @@ function animate() {
 }
 
 animate();
-initAutosave();
+// Someone else's board must never be saved over the visitor's own.
+if (isSharedLink()) openShared(); else initAutosave();
+// A link pasted into the same tab changes only the end of the address, which loads nothing by itself.
+window.addEventListener('hashchange', () => { if (/^#[bs]=/.test(location.hash)) location.reload(); });

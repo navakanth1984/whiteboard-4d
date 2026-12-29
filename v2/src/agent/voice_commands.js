@@ -11,6 +11,7 @@ import { selectObject, deselectObject, selectedObject, setGizmoMode } from '../n
 import { clearAllObjects, undo, redo, removeObj, placeOf, recordMove, objects } from '../core/history.js';
 import { runNavigation, flyTo, inFront } from '../nav/flight.js';
 import { addGraph } from '../objects/graph3d.js';
+import { plain } from '../ui/plain.js';
 import { setPOVMode, resetNavigation, povMode } from '../nav/gamer_nav.js';
 import { startRecording, stopRecording, isRecording } from '../capture/record.js';
 import { showGuide } from '../ui/guide.js';
@@ -391,9 +392,6 @@ function getSpawnPosition() {
   }
   return new THREE.Vector3(0, 2.5, -4);
 }
-
-// Names can come from a session file someone else made, so they are never treated as HTML.
-const plain = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
 export function showVoiceHUD(transcript, actionFeedback) {
   let hud = document.getElementById('voice-hud');

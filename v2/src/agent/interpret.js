@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { objects } from '../core/history.js';
 import { getSceneState } from '../core/scene.js';
+import { plain } from '../ui/plain.js';
 import { interpretWithGemini, interpretAudioWithGemini, buildSceneSnapshot } from './vertex_search.js';
 
 // ── Gemini upgrade wrapper ────────────────────────────────────────────────────
@@ -238,7 +239,7 @@ export const SASCard = (() => {
     const ref = nearestRef(o);
     let html = `<div class="sas-intent${interp.intent !== lastIntent ? ' flip' : ''}">${interp.intent}</div>`;
 
-    const refLabel = ref ? (ref.label || ref.type) : 'Workspace Center';
+    const refLabel = plain(ref ? (ref.label || ref.type) : 'Workspace Center');
     const refPos = ref ? ref.root.position : new THREE.Vector3(0, 0.5, 0);
 
     html += `<div class="sas-dim">Relation</div><div>${semanticRelationship(o.root.position, refPos, refLabel)}</div>`;
@@ -258,7 +259,7 @@ export const SASCard = (() => {
   function hover(o) {
     const el = document.getElementById('sas-card');
     if (!el || !o) return;
-    el.innerHTML = `<div class="sas-intent${'Hover' !== lastIntent ? ' flip' : ''}"><span class="sas-ref">${o.label || o.type}</span></div>`;
+    el.innerHTML = `<div class="sas-intent${'Hover' !== lastIntent ? ' flip' : ''}"><span class="sas-ref">${plain(o.label || o.type)}</span></div>`;
     el.classList.add('show');
     lastIntent = 'Hover';
   }
@@ -274,7 +275,7 @@ export const SASCard = (() => {
   function note(msg) {
     const el = document.getElementById('sas-card');
     if (!el) return;
-    el.innerHTML = `<div class="sas-intent flip">Remembered</div><div>${msg}</div>`;
+    el.innerHTML = `<div class="sas-intent flip">Remembered</div><div>${plain(msg)}</div>`;
     el.classList.add('show');
     lastIntent = 'Note';
     clearTimeout(el._t);

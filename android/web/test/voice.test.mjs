@@ -24,7 +24,7 @@ before(async () => {
   await build({
     entryPoints: [path.join(here, '../../../v2/src/agent/voice_commands.js')], outfile, bundle: true, format: 'esm', logLevel: 'error',
     plugins: [{ name: 'only-voice', setup(b) {
-      b.onResolve({ filter: /.*/ }, a => a.kind === 'entry-point' ? null : { path: a.path, namespace: 'stub' });
+      b.onResolve({ filter: /.*/ }, a => a.kind === 'entry-point' || a.path.endsWith('/plain.js') ? null : { path: a.path, namespace: 'stub' });
       b.onLoad({ filter: /flight\.js$/, namespace: 'stub' }, () => ({ contents: 'exports.runNavigation = words => (globalThis.spoken = words, "moving")' }));
       b.onLoad({ filter: /scene\.js$/, namespace: 'stub' }, () => ({ contents: 'exports.getSceneState = () => ({})' }));
       b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'module.exports = {}' }));
