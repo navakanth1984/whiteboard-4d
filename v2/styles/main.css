@@ -38,13 +38,14 @@ canvas#c{position:fixed;inset:0;touch-action:none;display:block;}
   background:rgba(8, 15, 28, 0.32);
   border-bottom:1px solid var(--hud-edge);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  scroll-behavior:smooth;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+  overflow:hidden;
 }
-#topbar::-webkit-scrollbar { display: none; }
+.tb-scroll{
+  display:flex;align-items:center;flex:1;min-width:0;height:100%;
+  overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-right:14px;
+}
+.tb-scroll::-webkit-scrollbar{display:none;}
 .tb-logo{
   padding:0 18px;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;
   letter-spacing:1.5px;
@@ -1653,11 +1654,18 @@ canvas#pip-canvas {
    radar on the left and D-pad on the right (144px), then status.
    From the top down: top bar, messages (64px), command box (118px), object actions (182px). */
 @media (max-width: 819px) {
-  #topbar { height: 48px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%); }
+  #topbar { height: 48px; }
+  .tb-scroll { -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%); }
   .tb-logo em, .tb-telemetry { display: none; }
   .tb-avatar-btn { flex-shrink: 0; }
-  .tb-logo { order: -2; }
   #btn-utilities { order: -1; }
+  @media (max-width: 768px) {
+    .tb-logo { padding: 0 10px; font-size: 13px; letter-spacing: 1px; gap: 6px; }
+    .tb-logo span { font-size: 18px; }
+    .tb-avatar-btn { margin-left: 6px; padding: 5px 9px; gap: 5px; font-size: 10.5px; }
+    .tb-avatar-btn .material-symbols-outlined { font-size: 15px; }
+    .tb-pickers { padding: 0 8px; gap: 8px; }
+  }
 
   #brush-picker { left: 12px; right: auto; }
   .glass-drawer { left: 12px; }
@@ -1682,7 +1690,8 @@ canvas#pip-canvas {
 }
 
 @media (max-width: 920px) and (max-height: 480px) and (orientation: landscape) {
-  #topbar { height: 42px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%); }
+  #topbar { height: 42px; }
+  .tb-scroll { -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%); }
   .tb-logo em, .tb-telemetry { display: none; }
   #hud { top: 46px; left: 10px; bottom: auto; transform: none; font-size: 9.5px; padding: 2px 8px; }
   #controls-hint { top: 46px; right: 10px; max-width: calc(100vw - 200px); font-size: 9px; }

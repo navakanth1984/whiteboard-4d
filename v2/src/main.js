@@ -786,6 +786,10 @@ window.addEventListener('hashchange', () => { if (/^#[bs]=/.test(location.hash))
 const controlsHint = document.getElementById('controls-hint');
 const controlsHintBtn = document.getElementById('controls-hint-toggle');
 if (controlsHint && controlsHintBtn) {
+  if (window.innerWidth <= 520) {
+    controlsHint.classList.add('collapsed');
+    controlsHintBtn.setAttribute('aria-expanded', 'false');
+  }
   controlsHintBtn.addEventListener('click', () => {
     const collapsed = controlsHint.classList.toggle('collapsed');
     controlsHintBtn.setAttribute('aria-expanded', String(!collapsed));
