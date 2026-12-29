@@ -1,5 +1,6 @@
 // v2/src/ui/orbital_menu.js — VisionOS 3D Holographic Orbital Action Ring Menu
 import * as THREE from 'three';
+import { inColour } from '../core/textures.js';
 import { getSceneState } from '../core/scene.js';
 import { removeObject, objects, register } from '../core/history.js';
 import { playHoverSound, playClickSound, playWhoosh } from '../audio/haptics.js';
@@ -102,7 +103,7 @@ function createOrbitalButtonMesh(action) {
   ctx.font = 'bold 22px monospace';
   ctx.fillText(action.label, 128, 190);
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = inColour(new THREE.CanvasTexture(canvas));
   const textMat = new THREE.MeshBasicMaterial({
     map: texture,
     transparent: true,

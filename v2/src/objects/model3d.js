@@ -5,6 +5,7 @@ import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { register, objects } from '../core/history.js';
 import { placeTargets } from '../core/scene.js';
+import { sharp } from '../core/textures.js';
 import { detectDeviceTier } from '../core/device_tier.js';
 
 const SIZE = 5; // the longest side, so a model in millimetres and one in metres both fit
@@ -68,7 +69,11 @@ export async function addModel(bytes, type, label, position, ink = '#94a3b8') {
   stand.scale.setScalar(scale);
   stand.position.set(-middle.x * scale, -box.min.y * scale, -middle.z * scale);
   stand.add(model);
-  model.traverse(n => { if (n.isMesh) n.castShadow = n.receiveShadow = true; });
+  model.traverse(n => {
+    if (!n.isMesh) return;
+    n.castShadow = n.receiveShadow = true;
+    [n.material].flat().forEach(m => Object.values(m).forEach(v => { if (v?.isTexture) sharp(v); }));
+  });
 
   const root = new THREE.Group();
   root.position.copy(position);

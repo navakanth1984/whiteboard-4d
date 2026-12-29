@@ -7,7 +7,7 @@ export const FLIRThermalShader = {
     tDiffuse: { value: null },
     time: { value: 0.0 },
     sensitivity: { value: 0.82 },
-    bloom: { value: 0.6 },
+    bloom: { value: 0.35 },
     mode: { value: 0.0 },       // 0 = White-Hot, 1 = Black-Hot
     palette: { value: 1.0 },    // 0 = Monochrome FLIR, 1 = Ironbow Predator
     intensity: { value: 1.0 }
@@ -116,7 +116,7 @@ export const NVGNightVisionShader = {
   uniforms: {
     tDiffuse: { value: null },
     time: { value: 0.0 },
-    gain: { value: 0.7 },
+    gain: { value: 0.1 },
     bloom: { value: 0.4 },
     scanlineStr: { value: 0.75 },
     pixelation: { value: 1.0 },

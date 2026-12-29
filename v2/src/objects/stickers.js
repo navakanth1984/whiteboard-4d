@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { inColour } from '../core/textures.js';
 import { register } from '../core/history.js';
 import { placeTargets } from '../core/scene.js';
 
@@ -103,7 +104,7 @@ export function emojiTexture(ch) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(ch, S / 2, S / 2 + 12);
-  const tex = new THREE.CanvasTexture(cv);
+  const tex = inColour(new THREE.CanvasTexture(cv));
   tex.minFilter = THREE.LinearFilter;
   return tex;
 }
@@ -190,7 +191,7 @@ export function createIconTexture(item, isRect = false) {
 
   drawBackground();
 
-  const tex = new THREE.CanvasTexture(cv);
+  const tex = inColour(new THREE.CanvasTexture(cv));
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = true;

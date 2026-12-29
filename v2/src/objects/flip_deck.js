@@ -1,5 +1,6 @@
 // v2/src/objects/flip_deck.js — 3D Multi-Page Interactive Flip Deck & Document Carousel
 import * as THREE from 'three';
+import { inColour } from '../core/textures.js';
 import { register } from '../core/history.js';
 import { playWhoosh, playSnapChime, playClickSound } from '../audio/haptics.js';
 
@@ -80,7 +81,7 @@ export function createFlipDeck(pages = null, position = null) {
       ctx.fillText(line, 30, 110 + lIdx * 28);
     });
 
-    const texture = new THREE.CanvasTexture(canvas);
+    const texture = inColour(new THREE.CanvasTexture(canvas));
     const pageMat = new THREE.MeshStandardMaterial({
       map: texture,
       roughness: 0.4,

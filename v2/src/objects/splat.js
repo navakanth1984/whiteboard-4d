@@ -29,7 +29,7 @@ export function initSparkRenderer() {
   const { scene, renderer } = getSceneState();
   if (!scene || !renderer) return null;
   if (!sparkRenderer) {
-    sparkRenderer = new SparkRenderer({ renderer });
+    sparkRenderer = new SparkRenderer({ renderer, encodeLinear: true });
     scene.add(sparkRenderer);
   }
   return sparkRenderer;

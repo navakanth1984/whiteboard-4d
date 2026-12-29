@@ -1,5 +1,6 @@
 // v2/src/objects/code_card.js — Interactive 3D Live Code Sandbox Cards with Dynamic Execution & Syntax Rendering
 import * as THREE from 'three';
+import { inColour } from '../core/textures.js';
 import { register } from '../core/history.js';
 import { getSceneState } from '../core/scene.js';
 
@@ -31,7 +32,7 @@ export function create3DCodeCard(code = 'const r = 5;\nconsole.log("3D Area:", M
   canvas.height = 768;
   const ctx = canvas.getContext('2d');
 
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = inColour(new THREE.CanvasTexture(canvas));
   texture.minFilter = THREE.LinearFilter;
   texture.magFilter = THREE.LinearFilter;
 

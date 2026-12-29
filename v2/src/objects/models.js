@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { inColour } from '../core/textures.js';
 import { register } from '../core/history.js';
 import { placeTargets } from '../core/scene.js';
 
@@ -93,7 +94,7 @@ export function createCardTexture(preset, ink = '#38bdf8') {
   ctx.fillStyle = '#e2e8f0';
   ctx.fillText('ACTIVE TELEMETRY NODE', 116, 458);
 
-  const tex = new THREE.CanvasTexture(cv);
+  const tex = inColour(new THREE.CanvasTexture(cv));
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = true;

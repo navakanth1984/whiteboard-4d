@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { inColour } from '../core/textures.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { register } from '../core/history.js';
@@ -190,7 +191,7 @@ export function addCanvasText3D(text, pos, hex) {
   ctx.fillStyle = '#ffffff';
   ctx.fillText(text, 512, 160);
 
-  const texture = new THREE.CanvasTexture(cvs);
+  const texture = inColour(new THREE.CanvasTexture(cvs));
   texture.minFilter = THREE.LinearFilter;
   const mat = new THREE.MeshBasicMaterial({
     map: texture,
